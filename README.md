@@ -23,6 +23,15 @@ account** to see the campaigns straight away. The demo account is shared, so it 
    campaign page. With Phantom (devnet) you can play a quiz yourself.
 2. **The console** (read-only jury account): [solana.finorbit.app/api/console/](https://solana.finorbit.app/api/console/),
    password in our submission notes.
+   - *People and Segments* (the analytics): describe an audience **in plain English** ("people who bought meme coins
+     for over $1,000 in the last 30 days", "wallets holding JUP worth over $500") and DeepSeek turns it into a rule
+     you can see and edit in the builder; the table shows who matches, with any metric as a column. Open a person for
+     their scores, holdings, PnL, category and DEX breakdowns, and check a rule against them condition by condition.
+     The population is real: app accounts plus Solana wallets tracked through CoinGecko (active traders of trending
+     pools, top holders and top traders of JUP, BONK, WIF, POPCAT…), synced every night.
+   - *Campaigns → segment audience*: a campaign tier can be a segment rule; the preview shows how many people and app
+     accounts each tier reaches, and a campaign can be listed only to the accounts that may join it.
+   - *Overview* and *System*: what was synced, charts of the data, and the nightly jobs with their logs.
    - *Token analysis*: type any CoinGecko coin id or Solana mint (`bonk`, `popcat`, a pump.fun mint) to get the market
      card, the health checks with GeckoTerminal's score and the biggest holders.
    - *Wallet analysis*: pick one of twenty people trading Solana's trending pools right now (bots filtered out by their
@@ -55,6 +64,7 @@ stood on 12 December. **Everything after the first commit was built during the h
 | Token risk | None | **Token health card** on every campaign page: contract authorities, honeypot flag, holder concentration, deployer holding, liquidity, pool age, 24h buys and sells, volume vs liquidity, volatility, drawdown and circulating supply, with an overall risk level |
 | Admin console | Turkish, campaigns only | English; **Token analysis** page (market, health, top holders, one click to a campaign); **Wallet analysis** page; a **read-only jury account** |
 | Wallet analysis | Our own analytics database | **CoinGecko wallet endpoints**: holdings, PnL and trades of any Solana wallet, a rule-based profile, and which live campaigns it would qualify for |
+| Analytics and targeting | EVM sync (Etherscan, Alchemy), DefiLlama prices, exchange keys | Rebuilt on **CoinGecko + Solana only**: wallet trades, transfers, PnL and daily holdings from CoinGecko; token categories from CoinGecko (DeepSeek labels the rest); 60+ metrics and behaviour scores; a segment rule language with time windows; plain-English rules; segment-based campaign tiers and audiences; the app's "My profile" summary, metric leaderboards |
 
 ## How CoinGecko API is used
 
@@ -74,7 +84,10 @@ identical concurrent requests share one call, and failures are remembered briefl
 | `/onchain/networks/solana/pools/{pool}/trades` | Console: wallets trading the trending pools right now, to try the wallet analysis on |
 | `/onchain/wallets/{address}/balances` | Wallet analysis: holdings with USD value and each token's liquidity; matching live holding campaigns and tiers |
 | `/onchain/wallets/{address}/pnl` | Wallet analysis: realized and unrealized PnL, per token |
-| `/onchain/networks/solana/wallets/{address}/trades` | Wallet analysis: latest trades, trades per day and week (bot-like or human) |
+| `/onchain/networks/solana/wallets/{address}/trades` | Wallet analysis: latest trades, trades per day and week (bot-like or human). Analytics: a year of trades per tracked wallet (30-day windows, cursor paging) |
+| `/onchain/networks/solana/wallets/{address}/transfers` | Analytics: inflows and outflows, counterparties, airdrop-farmer score |
+| `/onchain/networks/solana/tokens/{mint}/top_traders` | Analytics: finding real traders of a token to track |
+| `/onchain/networks/solana/tokens/multi/{mints}`, `/tokens/{mint}/info`, `/coins/{id}` | Analytics: price, liquidity, market cap and category of every token seen (thousands per night) |
 
 **Questions from data, deterministic, no LLM** (`apps/api/src/modules/market/domain/campaign-draft.ts`). Templates
 cover category, launch period, the DEX of the deepest pool, market cap rank range, the top-10 holders' share, holder
@@ -83,6 +96,14 @@ asked as a range, framed as "per CoinGecko data when this campaign was created".
 states the same values, so the reading material answers the quiz. Distractors are plausible and never overlap the
 answer. Correct answers never leave the server: scoring and the first-N race run there in one transaction. An admin
 reviews and edits the draft before publishing.
+
+**Analytics on CoinGecko data** (`apps/api/src/modules/analytics`, design in [docs/analytics.md](docs/analytics.md)).
+Every night the API syncs each person's Solana wallets from CoinGecko (trades, transfers, PnL, holdings), refreshes
+the tokens they touched, and rebuilds per-person metrics: portfolio and size band, buying power, volume, activity,
+realized and unrealized PnL, win rate, holdings by category, and scores (holder, trader, recency, DeFi native, degen,
+airdrop farmer, low-value activity, bot). Segment rules filter on any of them, by category, by token, by DEX, within
+a time window, "for the first time", or as of a past day. Only the plain-English box and the labels of tokens
+CoinGecko leaves uncategorised use an LLM (DeepSeek); the numbers never do.
 
 **Token health, deterministic, no LLM** (`apps/api/src/modules/market/domain/token-health.ts`). Fixed rules turn
 CoinGecko onchain data into checks rated good, watch or risk, each explained in plain words (English and Turkish), for
@@ -142,7 +163,8 @@ pnpm turbo run build
 # Postgres
 docker run -d --name finorbit-pg -e POSTGRES_USER=finorbit -e POSTGRES_PASSWORD=finorbit -e POSTGRES_DB=finorbit -p 5432:5432 postgres:16-alpine
 
-# API settings: copy, then fill DATABASE_URL, APP_JWT_SECRET, COINGECKO_API_KEY (and TREASURY_SECRET_KEY to enable claims)
+# API settings: copy, then fill DATABASE_URL, APP_JWT_SECRET, COINGECKO_API_KEY (Analyst plan for the wallet endpoints;
+# TREASURY_SECRET_KEY enables claims, DEEPSEEK_API_KEY plain-English rules and AI token labels)
 cp apps/api/.env.example apps/api/.env
 set -a; . apps/api/.env; set +a
 
