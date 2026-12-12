@@ -105,7 +105,7 @@ export function HoldingPanel({ summary, symbol }: { summary: CampaignSummary; sy
   return (
     <div className="card flat" style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
       <div className="lbl">{t("holdRequirement")}</div>
-      {min && <b>{fill(t("holdLine"), { min: fmtUsd(Number(min.minHoldingUsd)), sym: symbol })}</b>}
+      {min && <b>{Number(min.minHoldingUsd) > 0 ? fill(t("holdLine"), { min: fmtUsd(Number(min.minHoldingUsd)), sym: symbol }) : fill(t("holdAny"), { sym: symbol })}</b>}
       {holding.tiers.length > 1 && holding.tiers.map((tier) => (
         <div key={tier.name} className="kv" style={{ padding: "6px 0" }}><span>{tier.name}</span><span className="mono" style={{ fontSize: 13 }}>{fill(t("holdTierRow"), { min: fmtUsd(Number(tier.minHoldingUsd)), reward: String(Number(tier.rewardPerUser)) })}</span></div>
       ))}

@@ -5,7 +5,7 @@ const D = {
   market: ["Piyasa", "Market"], price: ["Fiyat", "Price"], change24h: ["24 saat", "24h"], marketCap: ["Piyasa değeri", "Market cap"], fdv: ["FDV", "FDV"],
   volume24h: ["24 saat hacim", "24h volume"], liquidity: ["Likidite", "Liquidity"], days7: ["7 gün", "7 days"],
   cgAttribution: ["Veriler CoinGecko’dan", "Data provided by CoinGecko"], marketUnavailable: ["Piyasa verisi şu an alınamıyor; biraz sonra tekrar dene.", "Market data is unavailable right now; try again shortly."],
-  holdRequirement: ["Katılım şartı", "Who can join"], holdLine: ["En az {min} değerinde {sym} tut", "Hold at least {min} of {sym}"],
+  holdRequirement: ["Katılım şartı", "Who can join"], holdLine: ["En az {min} değerinde {sym} tut", "Hold at least {min} of {sym}"], holdAny: ["Solana cüzdanı olan herkes katılabilir; {sym} tutan daha çok kazanır", "Anyone with a Solana wallet can join; {sym} holders earn more"],
   holdTierRow: ["{min}+ → ödül ${reward}", "{min}+ → ${reward} reward"], checkHoldings: ["Elimdekini kontrol et", "Check my holdings"],
   holdValue: ["Cüzdanlarındaki değer", "Value in your wallets"], holdQualifies: ["{tier} seviyesine uygunsun", "You qualify for {tier}"],
   holdNotEnough: ["Şu an en düşük seviyeye yetmiyor.", "Not enough for the lowest tier right now."], holdJoinedWith: ["{tier} seviyesiyle katıldın", "You joined as {tier}"],

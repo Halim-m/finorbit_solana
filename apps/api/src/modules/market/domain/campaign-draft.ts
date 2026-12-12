@@ -316,7 +316,7 @@ export function buildCampaignDraft(source: DraftSource): Draft {
     eligibility: 'holding',
     tiers: [{ name: 'Holders', rewardPerUser: '5', maxWinners: 100, minHoldingUsd: '10' }],
     content: [
-      { title: l(`${name} hakkında`, `About ${name}`), body: l(aboutTr, about), ...(coverUrl ? { imageUrl: coverUrl } : {}) },
+      { title: l(`${name} hakkında`, `About ${name}`), body: l(aboutTr, about) },
       { title: l('Temel bilgiler', 'Key facts'), body: l(factsTr.join('\n'), factsEn.join('\n')) },
     ],
     questions,

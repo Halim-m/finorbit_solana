@@ -32,7 +32,7 @@ export function CampaignCard({ summary, hasTask = false }: { summary: CampaignSu
   const body = (
     <>
       <div className="row between">
-        <div className="row"><div className="coin" style={{ background: c.color }} /><div><b style={{ fontSize: 17 }}>{c.name}</b><div className="lbl">{c.cat}</div></div></div>
+        <div className="row"><div className="coin" style={{ background: summary.coverUrl ? `center / cover no-repeat url(${JSON.stringify(summary.coverUrl)})` : c.color }} /><div><b style={{ fontSize: 17 }}>{c.name}</b><div className="lbl">{c.cat}</div></div></div>
         {badge}
       </div>
       {summary.isOnboarding || locked ? (

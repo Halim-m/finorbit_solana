@@ -42,7 +42,7 @@ function Detail() {
       <div className="split">
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
           <div className="row" style={{ gap: 14 }}>
-            <div className="coin" style={{ width: 56, height: 56, borderRadius: 16, background: c.color }} />
+            <div className="coin" style={{ width: 56, height: 56, borderRadius: 16, background: q.data.coverUrl ? `center / cover no-repeat url(${JSON.stringify(q.data.coverUrl)})` : c.color }} />
             <div><h1>{c.name}</h1><div className="lbl" style={{ marginTop: 4 }}>{c.cat}</div></div>
           </div>
           {q.data.videoUrl && <video src={q.data.videoUrl} controls playsInline poster={q.data.coverUrl ?? undefined} style={{ width: "100%", maxHeight: 360, background: "#14130e", borderRadius: "var(--r)", border: "var(--b) solid var(--bd)", boxShadow: "var(--hard)" }} />}

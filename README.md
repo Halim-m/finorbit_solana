@@ -1,0 +1,152 @@
+# Finorbit — learn the tokens you hold, earn USDC on Solana
+
+Finorbit is a quiz-to-earn app. A crypto project runs a short campaign about itself: people read a brief, answer a few
+questions, and the first N who get every answer right win a fixed reward. This repository is the **Solana + CoinGecko**
+edition built for the [Long Tail hackathon](https://superteam.fun/earn/hackathon/long-tail) (CoinGecko API × Superteam).
+
+- **CoinGecko data drives the product.** A campaign is created from a CoinGecko coin id or a Solana mint. CoinGecko data
+  writes its content and its questions, the answers are computed on the server, and each campaign page shows a live
+  market card. Who may join, and for how much, is decided by the CoinGecko price of the tokens a person really holds.
+- **Solana does the rest.** People sign in with a Solana wallet (Phantom, Solflare, Backpack). Holdings are read from
+  Solana mainnet. Rewards are USDC on Solana, claimed by the winner with their own wallet, in the app or as a **Blink**.
+
+> Data provided by [CoinGecko](https://www.coingecko.com/).
+
+## What was built for the hackathon
+
+Finorbit existed before 1 December 2026 as an EVM app: BSC, USDT, a Merkle distributor and wallet lists from our own
+analytics. The first commit of this repository is that code, minus analytics, mobile and the Solidity contract, as it
+stood on 12 December. **Everything after the first commit was built during the hackathon:**
+
+| Area | Before | Built for Long Tail |
+| --- | --- | --- |
+| Sign-in and wallets | SIWE (EIP-4361), MetaMask | Sign In With Solana (ed25519), Wallet Standard picker (Phantom, Solflare, Backpack) |
+| Campaign creation | Written by hand | **"Create from CoinGecko"**: a draft with content, key facts and 5–8 questions generated from CoinGecko data |
+| Who can join | Frozen wallet lists | **Holding tiers**: e.g. "hold ≥ $10 of BONK → $5 reward". Balances come from Solana mainnet RPC and prices from CoinGecko onchain |
+| Campaign page | Static | Live market card: price, 24h change, market cap or FDV, volume, top pool and its DEX, 7d sparkline |
+| Discover | None | "Trending on Solana" strip from CoinGecko trending and new pools |
+| Rewards | BSC USDT, Merkle distributor funded through a Safe | **USDC on Solana**: claim tx partially signed by the treasury, signed and paid for by the winner |
+| Sharing | None | **Solana Action / Blink** to claim a reward from X or any Blink client |
+| "Hold a token" tasks | viem `balanceOf` | SPL and Token-2022 balance over Solana RPC |
+
+## How CoinGecko API is used
+
+Every CoinGecko call is made by the API server. The key never reaches the browser. Responses are cached in memory,
+identical concurrent requests share one call, and failures are remembered briefly: 60 s for prices, 2 min for pools,
+10 min for coin info and holders.
+
+| Endpoint | Used for |
+| --- | --- |
+| `/coins/{id}` (with 7d sparkline) | Campaign draft (description, categories, genesis date, ATH, market cap rank, Solana platform address), market card |
+| `/onchain/networks/solana/tokens/{mint}` and `/info` | Long-tail tokens that have no coin id: name, image, FDV, holders, socials |
+| `/onchain/networks/solana/tokens/{mint}/pools` | Deepest pool and its DEX (market card, quiz question, key facts) |
+| `/onchain/networks/solana/tokens/{mint}/top_holders` | Holder concentration question; admin helper to target the biggest holders |
+| `/onchain/simple/networks/solana/token_price/{mints}` | Pricing a person's holdings when they join a holding campaign |
+| `/onchain/networks/solana/trending_pools`, `/new_pools` | "Trending on Solana" discover strip |
+| `/onchain/networks/solana/pools/{pool}/ohlcv/hour` | Sparkline for tokens without a coin id |
+
+**Questions from data, deterministic, no LLM** (`apps/api/src/modules/market/domain/campaign-draft.ts`). Templates
+cover category, launch period, the DEX of the deepest pool, market cap rank range, the top-10 holders' share, holder
+count range, native chain, the year of the all-time high, and the ticker. Anything that can drift during a campaign is
+asked as a range, framed as "per CoinGecko data when this campaign was created". The generated "Key facts" section
+states the same values, so the reading material answers the quiz. Distractors are plausible and never overlap the
+answer. Correct answers never leave the server: scoring and the first-N race run there in one transaction. An admin
+reviews and edits the draft before publishing.
+
+Example, generated live from `bonk`:
+
+> *Per CoinGecko data when this campaign was created, which DEX had Bonk's deepest liquidity pool?* Phoenix / **Orca** / Lifinity / FluxBeam
+> *What share of supply did the top 10 holders hold?* 10–25% / **25–50%** / 50–75% / 75%+
+
+## How Solana is used
+
+- **Sign In With Solana.** The server writes a CAIP-122 message (domain, nonce, expiry, cluster). The wallet signs it
+  with `solana:signMessage` and the server verifies the ed25519 signature. Wallet discovery uses the Wallet Standard
+  (`apps/app/lib/wallet.ts`).
+- **Holdings → eligibility.** When a person joins a holding campaign, the API reads the campaign mint's balance in each
+  of their proven wallets on mainnet (`getTokenAccountsByOwner`, SPL Token and Token-2022). It prices the total with
+  CoinGecko using exact bigint arithmetic and picks the highest tier the value meets. That snapshot is stored with the
+  participation. If the RPC or CoinGecko is down, the answer is "unavailable", never a guess.
+- **USDC rewards, claimed by the winner.** After the campaign closes, the admin freezes the payout and funds the
+  treasury. The API marks it funded only after reading the treasury's balance on chain. To claim, the API builds a v0
+  transaction with three instructions:
+  1. create the winner's associated token account (idempotent; the winner pays rent);
+  2. `transferChecked` USDC from the treasury to that account;
+  3. a memo `finorbit:claim:<campaign>:<entitlement>`.
+
+  The treasury partially signs it. The fee payer is the winner, who signs in their wallet. A row lock and the
+  transaction's `lastValidBlockHeight` make sure only one claim transaction per reward can ever be valid at a time.
+- **Blink.** `GET/POST /actions/claim/:campaignId` implements the Solana Actions spec, with `actions.json` and the
+  required CORS and headers. A winner can claim from any Blink client:
+  `https://dial.to/?action=solana-action:<API_URL>/actions/claim/<id>&cluster=devnet`.
+- **Cluster.** For the hackathon, rewards run on **devnet**, while holdings and market data are about real
+  **mainnet** tokens.
+
+## Screenshots
+
+| Discover and campaigns | Campaign: market card and holding tiers |
+| --- | --- |
+| ![Campaigns](docs/screenshots/campaigns.png) | ![Campaign](docs/screenshots/campaign.png) |
+
+## Run it locally
+
+Requirements: Node 24, pnpm (`corepack enable`), Docker (for Postgres), and a CoinGecko API key (Demo or Pro).
+
+```bash
+pnpm install
+pnpm turbo run build
+
+# Postgres
+docker run -d --name finorbit-pg -e POSTGRES_USER=finorbit -e POSTGRES_PASSWORD=finorbit -e POSTGRES_DB=finorbit -p 5432:5432 postgres:16-alpine
+
+# API settings: copy, then fill DATABASE_URL, APP_JWT_SECRET, COINGECKO_API_KEY (and TREASURY_SECRET_KEY to enable claims)
+cp apps/api/.env.example apps/api/.env
+set -a; . apps/api/.env; set +a
+
+pnpm --filter @finscope/api db:migrate   # applies the migrations
+pnpm --filter @finscope/api start        # http://localhost:8000, admin console at /console/ (needs ADMIN_PASSWORD, CONSOLE_DIR set to the absolute path of apps/admin/dist)
+
+# Web app (another terminal)
+cd apps/app && NEXT_PUBLIC_API_URL=http://localhost:8000 pnpm dev   # http://localhost:3000
+```
+
+For local use, set these in `apps/api/.env`:
+
+```
+DATABASE_URL=postgres://finorbit:finorbit@localhost:5432/finorbit
+CORS_ORIGINS=http://localhost:3000
+SIWE_DOMAIN=localhost:3000
+APP_URL=http://localhost:3000
+PUBLIC_API_URL=http://localhost:8000
+APP_ENV=prototype
+```
+
+Try it:
+
+1. Open the admin console (`http://localhost:8000/console/`), choose **Create from CoinGecko**, and enter `bonk` or any
+   Solana mint. Review the draft, set the dates and tiers, then publish.
+2. In the web app, sign in with email or a Solana wallet and open the campaign. Check the market card, then use
+   **Check my holdings**.
+3. **Claims (devnet):**
+   - Create a treasury with `solana-keygen new -o treasury.json` and put its contents in `TREASURY_SECRET_KEY`.
+   - Give it devnet SOL (faucet.solana.com) and devnet USDC (faucet.circle.com).
+   - Close the campaign, then in the console go to **Payout → Prepare → Check funding**.
+   - Winners claim from the Wallet page or the Blink.
+
+Tests: `pnpm turbo run typecheck lint test build`. API integration tests start a real Postgres with Testcontainers, so
+they need Docker.
+
+## Repository
+
+- `apps/api`: NestJS + Fastify + Drizzle. A modular monolith with hexagonal modules (`domain / ports / application /
+  infrastructure / http`); module boundaries are enforced by ESLint. New in this edition: `market` (CoinGecko and
+  Solana balances) and the Solana `rewards` and `wallets`.
+- `apps/app`: Next.js static export (landing page and web app). `apps/admin`: React admin console.
+- `packages/contracts`: zod schemas, which are the API contract (`openapi.json`). `packages/chain`: Solana helpers
+  (SIWS, addresses, USDC units, claim transaction builder under `@finscope/chain/solana`).
+
+Package names keep the project's original `@finscope/*` scope.
+
+## License
+
+All rights reserved. Shared for the hackathon's evaluation.
