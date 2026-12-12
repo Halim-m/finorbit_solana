@@ -38,3 +38,4 @@ data/
 *_dashboard.html
 
 .DS_Store
+.claude/
