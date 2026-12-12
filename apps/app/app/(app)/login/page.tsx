@@ -13,6 +13,9 @@ import { errorKey } from "@/lib/errors";
 import { WalletButton } from "@/components/WalletButton";
 import { connectWallet, type Wallet } from "@/lib/wallet";
 
+// Email codes need a mail server; the hackathon deploy has none, so the form shows only when the build says so.
+const EMAIL_LOGIN = process.env.NEXT_PUBLIC_EMAIL_LOGIN === "true";
+
 export default function Login() {
   const { t, lang, setLang } = useApp();
   const session = useSession();
@@ -52,6 +55,8 @@ export default function Login() {
     await session.signInWallet(w.address, w.sign, captcha ?? undefined);
   });
 
+  const demo = () => run(async () => { await session.signInDemo(); });
+
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   return (
     <>
@@ -66,16 +71,22 @@ export default function Login() {
             <>
               <div style={{ display: "flex", justifyContent: "center" }}><Orbi mood="idle" motion="bob" size={112} watch moon="slow" /></div>
               <div><h1 style={{ fontSize: 30 }}>{t("loginTitle")}</h1><p className="muted" style={{ marginTop: 6 }}>{t("loginSub")}</p></div>
-              <form onSubmit={(e) => { e.preventDefault(); if (validEmail && !busy) void sendCode(); }} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                <label className="field"><span className="lbl">{t("email")}</span>
-                  <input className="input" type="email" autoComplete="email" inputMode="email" placeholder="ornek@mail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-                </label>
-                <Turnstile onToken={setCaptcha} />
-                <button className="btn y lg block" disabled={!validEmail || busy}>{t("sendCode")}</button>
-              </form>
-              <p className="muted" style={{ fontSize: 13 }}>{t("codeHint")}</p>
-              <div className="divider"><span className="lbl">{t("or")}</span></div>
-              <WalletButton className="btn lg block" onPick={wallet} disabled={busy}><Icon name="wallet" />{t("walletContinue")}</WalletButton>
+              {EMAIL_LOGIN && (
+                <>
+                  <form onSubmit={(e) => { e.preventDefault(); if (validEmail && !busy) void sendCode(); }} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                    <label className="field"><span className="lbl">{t("email")}</span>
+                      <input className="input" type="email" autoComplete="email" inputMode="email" placeholder="ornek@mail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+                    </label>
+                    <Turnstile onToken={setCaptcha} />
+                    <button className="btn y lg block" disabled={!validEmail || busy}>{t("sendCode")}</button>
+                  </form>
+                  <p className="muted" style={{ fontSize: 13 }}>{t("codeHint")}</p>
+                  <div className="divider"><span className="lbl">{t("or")}</span></div>
+                </>
+              )}
+              <WalletButton className={EMAIL_LOGIN ? "btn lg block" : "btn y lg block"} onPick={wallet} disabled={busy}><Icon name="wallet" />{t("walletContinue")}</WalletButton>
+              <button className="btn lg block" onClick={() => void demo()} disabled={busy}>{t("demoContinue")}</button>
+              <p className="muted" style={{ fontSize: 13 }}>{t("demoHint")}</p>
               <div className="row" style={{ gap: 10 }}>
                 <button className="btn off block" disabled>{t("googleSoon")}</button>
                 <button className="btn off block" disabled>{t("appleSoon")}</button>
