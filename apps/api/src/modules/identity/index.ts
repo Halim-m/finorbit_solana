@@ -1,0 +1,11 @@
+export { IdentityModule } from './identity.module.js';
+export { AccountMergeSupport } from './application/account-merge-support.js';
+export { GetProfile } from './application/get-profile.js';
+export { ImportLegacyUsers, type LegacyImportResult } from './application/import-legacy-users.js';
+export { NicknameDirectory } from './application/nickname-directory.js';
+export { SignIn } from './application/sign-in.js';
+export { AdminGuard } from './http/admin.guard.js';
+export { AuthGuard } from './http/auth.guard.js';
+export { CurrentUser } from './http/current-user.js';
+export type { AuthUser } from './application/authenticate.js';
+export { KEY_RESOLVER, type KeyResolverFactory } from './infrastructure/jose-identity-verifier.js';

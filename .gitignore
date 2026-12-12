@@ -1,0 +1,40 @@
+# gizli
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# bağımlılıklar ve derleme çıktıları
+node_modules/
+dist/
+.turbo/
+.expo/
+.next/
+out/
+web-build/
+*.tsbuildinfo
+coverage/
+
+# Expo native klasörleri (prebuild üretir)
+apps/mobile/ios/
+apps/mobile/android/
+
+# Foundry
+contracts/out/
+contracts/cache/
+contracts/broadcast/*/31337/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Müşteri verisi taşıyan çıktılar; ayrıntı services/analytics/.gitignore
+data/
+*_report.json
+*_dashboard.html
+
+.DS_Store

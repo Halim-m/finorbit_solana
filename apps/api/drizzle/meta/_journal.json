@@ -1,0 +1,223 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1793467647440,
+      "tag": "0000_baslangic",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1793468704727,
+      "tag": "0001_kimlik_cuzdan",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793470639974,
+      "tag": "0002_kampanya_anket",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793480036952,
+      "tag": "0003_kazanc_odeme",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793482963200,
+      "tag": "0004_icerik",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1793493432956,
+      "tag": "0005_eposta_kodlari",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793493547312,
+      "tag": "0006_cuzdan_girisi",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793494832613,
+      "tag": "0007_takma_ad",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1793495000000,
+      "tag": "0008_tanitim_kampanyasi",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793496000000,
+      "tag": "0009_tanitim_yayinla",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793533481828,
+      "tag": "0010_destek_bildirim",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793534334750,
+      "tag": "0011_profil_ozeti",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1793535066805,
+      "tag": "0012_liderlik_tablolari",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1793535088229,
+      "tag": "0013_en_cok_kazanan_tablo",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1793535831833,
+      "tag": "0014_gorevler",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1793536630823,
+      "tag": "0015_odul_adimlari",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1793537396326,
+      "tag": "0016_borsa_baglantisi",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1793655814899,
+      "tag": "0017_ortak_istek_siniri",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793679793192,
+      "tag": "0018_borsa_gunleri",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793701566638,
+      "tag": "0019_hesap_bazli_uygunluk",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793703042017,
+      "tag": "0020_cuzdan_kaniti_kaynagi",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1793729689896,
+      "tag": "0021_refresh_tolerans_tek_sefer",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1793730184574,
+      "tag": "0022_bosalan_slotlar",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1793730284419,
+      "tag": "0023_gorev_tek_cuzdan",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1793730523916,
+      "tag": "0024_dogrulanmis_eposta",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1793730814617,
+      "tag": "0025_borsa_anahtar_parmak_izi",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1793731205352,
+      "tag": "0026_tek_kullanimlik_id_token",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1794665462846,
+      "tag": "0027_x_hesap_kimligi",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1794682048952,
+      "tag": "0028_telegram_hesap_adi",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1794727438839,
+      "tag": "0029_varsayilan_takma_ad",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797013307456,
+      "tag": "0030_orbi_takma_ad",
+      "breakpoints": true
+    }
+  ]
+}

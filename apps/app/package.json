@@ -1,0 +1,26 @@
+{
+  "name": "@finscope/app",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build && node ../../packages/config/static-site/csp.mjs out ${NEXT_PUBLIC_API_URL:-https://api.finorbit.app} && node ../../packages/config/static-site/wellknown.mjs out deny",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@finscope/app-core": "workspace:*",
+    "@finscope/chain": "workspace:*",
+    "@finscope/contracts": "workspace:*",
+    "@tanstack/react-query": "^5.105.0",
+    "next": "~16.4.6",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "viem": "^2.57.13"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "~19.2.2",
+    "@types/react-dom": "~19.2.0",
+    "typescript": "~6.0.3"
+  }
+}

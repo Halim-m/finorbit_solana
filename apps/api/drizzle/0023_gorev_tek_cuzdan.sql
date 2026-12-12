@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "task_progress_one_wallet" ON "core"."task_progress" USING btree ("task_id","address") WHERE "core"."task_progress"."status" <> 'broken';

@@ -1,0 +1,2 @@
+ALTER TABLE "core"."exchange_connections" ADD COLUMN "key_fingerprint" text;--> statement-breakpoint
+CREATE UNIQUE INDEX "exchange_connections_one_key" ON "core"."exchange_connections" USING btree ("exchange","key_fingerprint");

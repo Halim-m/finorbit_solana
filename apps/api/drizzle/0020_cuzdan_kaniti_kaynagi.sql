@@ -1,0 +1,1 @@
+ALTER TABLE "core"."wallet_proofs" ADD COLUMN "source" text DEFAULT 'signature' NOT NULL;

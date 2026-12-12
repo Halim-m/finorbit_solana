@@ -1,0 +1,1 @@
+ALTER TABLE "core"."social_links" ADD COLUMN "label" text;

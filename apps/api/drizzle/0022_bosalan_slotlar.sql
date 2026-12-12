@@ -1,0 +1,1 @@
+ALTER TABLE "core"."tier_slots" ADD COLUMN "vacant" integer[] DEFAULT '{}'::integer[] NOT NULL;

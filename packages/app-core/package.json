@@ -1,0 +1,29 @@
+{
+  "name": "@finscope/app-core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Platform-neutral parts of the Finorbit app (API client, session, queries, copy, palettes) shared by the mobile app and the web app. Shipped as source; each app's bundler compiles it.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./theme": "./src/theme.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@finscope/contracts": "workspace:*",
+    "@tanstack/react-query": "^5.105.0",
+    "zod": "^4.0.0"
+  },
+  "peerDependencies": {
+    "react": "*"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.2",
+    "react": "19.2.3",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.5"
+  }
+}
