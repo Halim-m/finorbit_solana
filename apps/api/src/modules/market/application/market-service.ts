@@ -4,6 +4,8 @@ import {
   type CampaignInput,
   type FromCoinGeckoBody,
   type HolderList,
+  type TokenAnalysis,
+  type TokenHealth,
   type TokenMarket,
   type TrendingResponse,
   type TrendingToken,
@@ -11,6 +13,7 @@ import {
 import { CLOCK, type Clock } from '../../../shared/kernel/clock.js';
 import { DomainError } from '../../../shared/kernel/domain-error.js';
 import { buildCampaignDraft, type Draft } from '../domain/campaign-draft.js';
+import { assessTokenHealth } from '../domain/token-health.js';
 import { byLiquidity, distinctBaseTokens, formatFixed, valueUsd, type Pool } from '../domain/market.js';
 import { MARKET_DATA, TOKEN_BALANCES, type MarketData, type TokenBalances } from '../ports/market-ports.js';
 
@@ -68,6 +71,40 @@ export class MarketService {
       },
       ...this.attribution(),
     };
+  }
+
+  /** The health card of a Solana token: rule-based checks over CoinGecko onchain data. */
+  async tokenHealth(mint: string): Promise<TokenHealth> {
+    const [token, info, pools] = await Promise.all([
+      this.market.token(mint),
+      this.market.tokenInfo(mint).catch(() => null),
+      this.market.tokenPools(mint).catch(() => [] as Pool[]),
+    ]);
+    if (!token) throw new DomainError('not_found', 'token_not_found');
+    const coin = token.coinId ? await this.market.coin(token.coinId).catch(() => null) : null;
+    return { ...assessTokenHealth({ mint, coin, token, info, pools, now: this.clock.now() }), ...this.attribution() };
+  }
+
+  /** Everything the console shows about a token, found by CoinGecko coin id or Solana mint. */
+  async analysis(query: string): Promise<TokenAnalysis> {
+    const mint = await this.resolveMint(query);
+    const [market, health, holders] = await Promise.all([
+      this.tokenMarket(mint),
+      this.tokenHealth(mint),
+      this.market.topHolders(mint).catch(() => []),
+    ]);
+    return { market, health, holders };
+  }
+
+  /** A Solana mint as given, or the Solana mint of a CoinGecko coin id. */
+  private async resolveMint(query: string): Promise<string> {
+    const q = query.trim();
+    if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q)) return q;
+    if (!/^[a-z0-9][a-z0-9-]{0,99}$/.test(q.toLowerCase())) throw new DomainError('invalid', 'invalid_query');
+    const coin = await this.market.coin(q.toLowerCase());
+    if (!coin) throw new DomainError('not_found', 'coin_not_found');
+    if (!coin.solanaMint) throw new DomainError('invalid', 'no_solana_mint');
+    return coin.solanaMint;
   }
 
   /** Long-tail Solana tokens trading now: trending pools first, then deep enough new pools, one row per token. */

@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { isSolanaAddress } from '@finscope/chain';
-import { COINGECKO_ATTRIBUTION_URL, type EligibilityCheck, type TokenMarket } from '@finscope/contracts';
+import { COINGECKO_ATTRIBUTION_URL, type EligibilityCheck, type TokenHealth, type TokenMarket } from '@finscope/contracts';
 import { DomainError } from '../../../shared/kernel/domain-error.js';
 import { CampaignCatalog, type Campaign } from '../../campaigns/index.js';
 import { MarketService } from '../../market/index.js';
@@ -27,6 +27,12 @@ export class CampaignMarket {
     const campaign = await this.visible(onboarded, campaignId);
     if (!campaign.tokenAddress || !isSolanaAddress(campaign.tokenAddress)) throw new DomainError('not_found', 'no_token');
     return this.market.tokenMarket(campaign.tokenAddress);
+  }
+
+  async health(onboarded: boolean, campaignId: number): Promise<TokenHealth> {
+    const campaign = await this.visible(onboarded, campaignId);
+    if (!campaign.tokenAddress || !isSolanaAddress(campaign.tokenAddress)) throw new DomainError('not_found', 'no_token');
+    return this.market.tokenHealth(campaign.tokenAddress);
   }
 
   /** A fresh reading of the caller's holding and the tier it would give now; never changes a tier already joined with. */

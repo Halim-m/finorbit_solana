@@ -1,36 +1,73 @@
+import type { CampaignInput } from '@finscope/contracts';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Analysis } from './Analysis';
+import { ApiError, signOut, signedIn, whoami } from './api';
 import { Editor } from './Editor';
 import { List } from './List';
 import { Login } from './Login';
 import { Logo } from './Logo';
 import { Payout } from './Payout';
-import { signOut, signedIn } from './api';
+
+type View = { kind: 'list' } | { kind: 'edit'; id: number } | { kind: 'preview'; draft: CampaignInput } | { kind: 'payout'; id: number; title: string } | { kind: 'analysis' };
 
 export function App() {
   const [authed, setAuthed] = useState(signedIn());
-  const [editing, setEditing] = useState<number | null>(null); // null = list, 0 = new
-  const [paying, setPaying] = useState<{ id: number; title: string } | null>(null);
+  const [view, setView] = useState<View>({ kind: 'list' });
+  const role = useQuery({ queryKey: ['whoami', authed], queryFn: whoami, enabled: authed });
 
-  if (!authed) return <Login onDone={() => setAuthed(true)} />;
   const leave = () => {
     void signOut();
     setAuthed(false);
+    setView({ kind: 'list' });
   };
+  if (!authed) return <Login onDone={() => setAuthed(true)} />;
+  if (role.error instanceof ApiError && role.error.status === 401) {
+    leave();
+    return null;
+  }
+  // until the role is known, act read-only: nothing is offered that the account may not do
+  const readOnly = role.data?.role !== 'admin';
+  const toList = () => setView({ kind: 'list' });
+
   return (
     <main>
       <header>
         <h1 className="brand">
           <Logo size={30} />
-          Finorbit yönetim
+          Finorbit console
         </h1>
-        <button className="ghost" onClick={leave}>Çıkış</button>
+        <nav className="row">
+          <button className={view.kind === 'analysis' ? 'ghost' : ''} onClick={toList}>Campaigns</button>
+          <button className={view.kind === 'analysis' ? '' : 'ghost'} onClick={() => setView({ kind: 'analysis' })}>Token analysis</button>
+          <button className="ghost" onClick={leave}>Sign out</button>
+        </nav>
       </header>
-      {paying ? (
-        <Payout id={paying.id} title={paying.title} onBack={() => setPaying(null)} />
-      ) : editing === null ? (
-        <List onOpen={setEditing} onPayout={(id, title) => setPaying({ id, title })} onSignedOut={leave} />
+      {role.data?.role === 'jury' && (
+        <div className="card notice">
+          <strong>Jury view (read-only).</strong> Open any campaign with its questions and correct answers, the winners and payouts, analyse
+          any Solana token with CoinGecko data, and preview the campaign Finorbit would draft for it. Saving, publishing, closing and paying are
+          turned off for this account.
+        </div>
+      )}
+      {role.error instanceof ApiError && role.error.code === 'not_admin' && <p className="error">This account is not on the admin list (ADMIN_EMAILS).</p>}
+
+      {view.kind === 'analysis' ? (
+        <Analysis readOnly={readOnly} onDraft={(id) => setView({ kind: 'edit', id })} onPreview={(draft) => setView({ kind: 'preview', draft })} />
+      ) : view.kind === 'payout' ? (
+        <Payout id={view.id} title={view.title} readOnly={readOnly} onBack={toList} />
+      ) : view.kind === 'edit' ? (
+        <Editor id={view.id} readOnly={readOnly} onBack={toList} onSaved={(id) => setView({ kind: 'edit', id })} />
+      ) : view.kind === 'preview' ? (
+        <Editor id={0} preview={view.draft} readOnly onBack={toList} onSaved={() => undefined} />
       ) : (
-        <Editor id={editing} onBack={() => setEditing(null)} onSaved={setEditing} />
+        <List
+          readOnly={readOnly}
+          onOpen={(id) => setView({ kind: 'edit', id })}
+          onPreview={(draft) => setView({ kind: 'preview', draft })}
+          onPayout={(id, title) => setView({ kind: 'payout', id, title })}
+          onSignedOut={leave}
+        />
       )}
     </main>
   );

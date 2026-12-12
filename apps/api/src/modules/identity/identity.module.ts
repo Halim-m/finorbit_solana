@@ -21,6 +21,7 @@ import { RefreshSession } from './application/refresh-session.js';
 import { SignIn } from './application/sign-in.js';
 import { SignOut } from './application/sign-out.js';
 import { UpdateProfile } from './application/update-profile.js';
+import { AdminRoleController } from './http/admin-role.controller.js';
 import { AuthController } from './http/auth.controller.js';
 import { AdminGuard } from './http/admin.guard.js';
 import { AuthGuard } from './http/auth.guard.js';
@@ -39,7 +40,7 @@ import { ACCESS_TOKEN_SIGNER, REFRESH_TOKEN_CODEC } from './ports/token-services
 import { USER_REPOSITORY } from './ports/user-repository.js';
 
 @Module({
-  controllers: [AuthController, TestAccountsController],
+  controllers: [AuthController, TestAccountsController, AdminRoleController],
   providers: [
     // every route that hands out a session (here and in other modules, such as wallet sign-in) gets cookie transport
     { provide: APP_INTERCEPTOR, useClass: SessionCookieInterceptor },

@@ -56,3 +56,7 @@ export type SessionResponse = z.infer<typeof SessionResponse>;
 export const UpdateProfileBody = z.object({ locale: Locale.optional(), nickname: z.string().max(40).nullable().optional() });
 
 export const UserStatusBody = z.object({ status: z.enum(['active', 'banned']) });
+
+/** GET /admin/whoami: a full admin, or the jury's read-only console account. */
+export const AdminWhoami = z.object({ role: z.enum(['admin', 'jury']) });
+export type AdminWhoami = z.infer<typeof AdminWhoami>;

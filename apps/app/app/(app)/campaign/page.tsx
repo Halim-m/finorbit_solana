@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Busy } from "@/components/Busy";
 import { Icon } from "@/components/icons";
-import { HoldingPanel, MarketCard } from "@/components/Market";
+import { HealthCard, HoldingPanel, MarketCard } from "@/components/Market";
 import { Shell } from "@/components/Shell";
 import { useApp } from "@/lib/app-context";
 
@@ -85,6 +85,7 @@ function Detail() {
           {open && <button className="btn y lg block" onClick={() => router.push(`/play/?id=${c.id}`)}>{intro ? t("startIntroQuiz") : `${t("goSurvey")}${c.reward ? ` · $${c.reward}` : ""}`}</button>}
           {upcoming && <button className="btn lg block" disabled><Icon name="lock" />{t("surveyLocked")} · {fmtTime(sec)}</button>}
           {!intro && id !== null && <MarketCard campaignId={id} />}
+          {!intro && id !== null && <HealthCard campaignId={id} />}
           {byHolding && <HoldingPanel summary={q.data} symbol={market.data?.symbol ?? ""} />}
           {!canTry && c.status !== "ended" && <div className="notice"><span style={{ fontSize: 13.5 }}>{t("lockedBody")}</span></div>}
           {!intro && (

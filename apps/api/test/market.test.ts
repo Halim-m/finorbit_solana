@@ -19,7 +19,7 @@ const fail = (): never => {
 
 const pool = (dex: string, liquidityUsd: number, createdAt: string) => ({
   address: `${dex}Pool1111111111111111111111111111111`.slice(0, 40), name: 'Bonk / SOL', dex, liquidityUsd, volume24hUsd: 1000,
-  change24hPct: 1.5, priceUsd: 0.00002, createdAt, baseMint: MINT, baseToken: null,
+  change24hPct: 1.5, priceUsd: 0.00002, createdAt, trades24h: { buys: 400, sells: 300, buyers: 120, sellers: 90 }, baseMint: MINT, baseToken: null,
 });
 
 const market: MarketData = {
@@ -27,13 +27,15 @@ const market: MarketData = {
     id: 'bonk', symbol: 'bonk', name: 'Bonk', description: { en: 'Bonk is a dog coin on Solana.', tr: '' }, categories: ['Solana Ecosystem', 'Meme'],
     imageUrl: 'https://img.example/bonk.png', homepage: 'https://bonkcoin.com', twitter: 'bonk_inu', genesisDate: '2022-12-25', marketCapRank: 157,
     priceUsd: 0.00002, change24hPct: 1.7, marketCapUsd: 165_000_000, fdvUsd: 170_000_000, volume24hUsd: 20_000_000, athUsd: 0.00005825,
-    athDate: '2024-11-19T20:01:06.000Z', assetPlatformId: 'solana', solanaMint: MINT, sparkline7d: [1, 2, 3],
+    athDate: '2024-11-19T20:01:06.000Z', athChangePct: -65.7, change7dPct: 4.2, change30dPct: -12.5, circulatingSupply: 88e12, maxSupply: 88.8e12, totalSupply: 88.8e12,
+    assetPlatformId: 'solana', solanaMint: MINT, sparkline7d: [1, 2, 3],
   } : null),
   token: async (mint) => (down ? fail() : mint === MINT ? {
     mint, name: 'Bonk', symbol: 'Bonk', decimals: 5, imageUrl: null, coinId: 'bonk', priceUsd: 0.00002, fdvUsd: 170_000_000,
     marketCapUsd: null, volume24hUsd: 5_000_000, liquidityUsd: 500_000,
   } : null),
-  tokenInfo: async () => (down ? fail() : { mint: MINT, description: '', categories: [], websites: [], twitter: null, imageUrl: null, holdersCount: 980_000, top10Pct: 38.2 }),
+  tokenInfo: async () => (down ? fail() : { mint: MINT, description: '', categories: [], websites: [], twitter: null, imageUrl: null, holdersCount: 980_000, top10Pct: 38.2,
+    gtScore: 54.5, gtScoreDetails: { pool: 62.9, transaction: 64, creation: 100, info: 100, holders: 68.8 }, gtVerified: true, mintAuthority: false, freezeAuthority: false, honeypot: null, developerHoldingPct: 0 }),
   tokenPools: async () => (down ? fail() : [pool('Meteora', 140_000, '2026-05-01T00:00:00Z'), pool('Orca', 180_000, '2023-07-05T00:00:00Z')]),
   // $0.00002 per BONK
   tokenPrices: async (mints) => (down ? fail() : new Map(mints.filter((m) => m === MINT).map((m) => [m, '0.00002']))),
@@ -163,8 +165,8 @@ describe('holding-based eligibility', () => {
     expect(published.json().eligibleAccounts).toBe(1);
     const view = (await flow.api('GET', `/campaigns/${id}`, who.token)).json();
     expect(view.eligibility).toMatchObject({ eligible: true, rule: 'list', holding: null });
-    // the same address in another case is a different (unknown) wallet
-    const changed = who.account.address.replace(/[a-z]/, (c: string) => c.toUpperCase());
+    // the same address in another case is a different (unknown) wallet; i and o have no upper case in base58
+    const changed = who.account.address.replace(/[a-hjkmnp-z]/, (c: string) => c.toUpperCase());
     const other = await flow.createAndPublish(admin.accessToken, { eligible: [{ address: changed, tierPosition: 0 }] });
     expect(other.published.json()).toMatchObject({ code: 'cannot_publish', details: { problems: ['no_eligible_accounts'] } });
   });
@@ -182,6 +184,21 @@ describe('market data', () => {
       links: { coingecko: 'https://www.coingecko.com/en/coins/bonk', explorer: `https://solscan.io/token/${MINT}` },
     });
     expect(res.json().attributionUrl).toMatch(/^https:\/\/www\.coingecko\.com/);
+  });
+
+  it('serves the campaign token health card: rule-based checks over CoinGecko onchain data', async () => {
+    const who = await onboardedParticipant();
+    const { id } = await flow.createAndPublish(admin.accessToken, { eligible: [{ address: who.account.address, tierPosition: 0 }], tokenAddress: MINT });
+    const res = await flow.api('GET', `/campaigns/${id}/health`, who.token);
+    expect(res.statusCode, res.body).toBe(200);
+    const card = res.json();
+    expect(card).toMatchObject({ mint: MINT, symbol: 'BONK', gtScore: 54.5, gtVerified: true, holdersCount: 980_000, top10Pct: 38.2, source: 'coingecko' });
+    const levels = Object.fromEntries(card.checks.map((c: { id: string; level: string }) => [c.id, c.level]));
+    expect(levels).toMatchObject({ authorities: 'good', concentration: 'watch', liquidity: 'watch', age: 'good', activity: 'good', volatility: 'good', supply: 'good' });
+    expect(levels.turnover).toBe('watch'); // 20M volume over 500K liquidity
+    expect(card.risk).toBe('medium'); // three cautions, no red flag
+    expect(card.checks[0].title.en).toBe('Contract authorities revoked');
+    expect((await flow.api('GET', `/campaigns/${id}/health`)).statusCode).toBe(401);
   });
 
   it('lists trending long-tail tokens once each, without SOL or stablecoins', async () => {
@@ -207,5 +224,15 @@ describe('market data', () => {
 
     const holders = await flow.api('GET', `/admin/market/holders/${MINT}`, admin.accessToken);
     expect(holders.json()).toMatchObject({ mint: MINT, holders: [{ rank: 1, valueUsd: 17_602_482.71 }], source: 'coingecko' });
+  });
+
+  it('lets the admin analyse a token by coin id or mint: market, health and holders', async () => {
+    for (const query of ['bonk', MINT]) {
+      const res = await flow.api('GET', `/admin/market/analysis/${query}`, admin.accessToken);
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json()).toMatchObject({ market: { mint: MINT, symbol: 'BONK' }, health: { mint: MINT, risk: 'medium' }, holders: [{ rank: 1 }] });
+    }
+    expect((await flow.api('GET', '/admin/market/analysis/nope', admin.accessToken)).json()).toEqual({ code: 'coin_not_found' });
+    expect((await flow.api('GET', '/admin/market/analysis/bonk', (await flow.newUser()).accessToken)).statusCode).toBe(403);
   });
 });

@@ -10,7 +10,7 @@ import {
 } from '@finscope/contracts';
 import { RateLimit } from '../../../shared/http/rate-limit.guard.js';
 import { ZodPipe } from '../../../shared/http/zod.pipe.js';
-import { AdminGuard, AuthGuard, CurrentUser, type AuthUser } from '../../identity/index.js';
+import { AdminGuard, AuthGuard, CurrentUser, JuryCanRead, type AuthUser } from '../../identity/index.js';
 import { Claims } from '../application/claims.js';
 import { GetEarnings, GetLeaderboard } from '../application/earnings.js';
 import { PayoutAdmin } from '../application/payout.js';
@@ -58,11 +58,13 @@ export class PayoutAdminController {
   constructor(private readonly payout: PayoutAdmin) {}
 
   @Get(':id/winners')
+  @JuryCanRead()
   winners(@Param('id', ParseIntPipe) id: number): Promise<WinnersResponse> {
     return this.payout.winners(id);
   }
 
   @Get(':id/payout')
+  @JuryCanRead()
   view(@Param('id', ParseIntPipe) id: number): Promise<PayoutView> {
     return this.payout.view(id);
   }

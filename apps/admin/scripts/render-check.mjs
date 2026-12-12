@@ -15,7 +15,7 @@ dom.window.addEventListener('error', (e) => errors.push(e.message));
 dom.window.eval(readFileSync(new URL(file, dist), 'utf8'));
 await new Promise((r) => setTimeout(r, 500));
 const html = dom.window.document.getElementById('root').innerHTML;
-if (errors.length || !html.includes('Finorbit yönetim')) {
+if (errors.length || !html.includes('Finorbit console')) {
   console.error('console renders blank or throws:', errors[0] ?? '(empty root)');
   process.exit(1);
 }

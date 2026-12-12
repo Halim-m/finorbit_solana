@@ -20,6 +20,13 @@ export interface CoinInfo {
   volume24hUsd: number | null;
   athUsd: number | null;
   athDate: string | null;
+  /** How far below its all-time high, in percent (negative). */
+  athChangePct: number | null;
+  change7dPct: number | null;
+  change30dPct: number | null;
+  circulatingSupply: number | null;
+  maxSupply: number | null;
+  totalSupply: number | null;
   /** The chain CoinGecko lists as the coin's home; null for a layer 1's own coin. */
   assetPlatformId: string | null;
   solanaMint: string | null;
@@ -52,6 +59,25 @@ export interface OnchainTokenInfo {
   holdersCount: number | null;
   /** Share of supply held by the 10 biggest holders, in percent. */
   top10Pct: number | null;
+  /** GeckoTerminal's trust score (0–100) and its parts. */
+  gtScore: number | null;
+  gtScoreDetails: { pool: number; transaction: number; creation: number; info: number; holders: number } | null;
+  gtVerified: boolean;
+  /** Whether someone can still mint more tokens / freeze holders' accounts; null when CoinGecko does not say. */
+  mintAuthority: boolean | null;
+  freezeAuthority: boolean | null;
+  /** GeckoTerminal's honeypot flag; null = unknown. */
+  honeypot: boolean | null;
+  /** Share of supply in the deployer's wallet, in percent. */
+  developerHoldingPct: number | null;
+}
+
+/** Trades in a pool over the last 24 hours. */
+export interface Trades {
+  buys: number;
+  sells: number;
+  buyers: number;
+  sellers: number;
 }
 
 export interface PoolToken {
@@ -72,6 +98,7 @@ export interface Pool {
   /** The base token's price. */
   priceUsd: number | null;
   createdAt: string | null;
+  trades24h: Trades | null;
   baseMint: string;
   baseToken: PoolToken | null;
 }

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from '../../../shared/config/env.js';
 import { buildCampaignDraft, type DraftSource } from '../domain/campaign-draft.js';
 import { distinctBaseTokens, valueUsd } from '../domain/market.js';
+import { assessTokenHealth } from '../domain/token-health.js';
 import { CoinGeckoClient } from './coingecko-client.js';
 
 // trimmed real CoinGecko answers recorded on 12 Dec 2026 (no key inside)
@@ -121,6 +122,19 @@ describe('buildCampaignDraft', () => {
     expect(input.questions.length).toBeGreaterThanOrEqual(5);
     expectSound(input.questions);
     expect(answers(input.questions)).toEqual(expect.arrayContaining(['Pump Fun', 'Solana', 'BEAT', 'Dec 2026', '10–25%']));
+  });
+
+  it('reads the trust signals a health card needs and rates a day-old pump token high risk', async () => {
+    stubFetch();
+    const cg = client();
+    expect(await cg.tokenInfo(BONK)).toMatchObject({
+      gtScore: 54.51208441558442, gtVerified: true, mintAuthority: false, freezeAuthority: false, honeypot: null, developerHoldingPct: 0,
+      gtScoreDetails: { pool: 62.857, transaction: 64, creation: 100, info: 100, holders: 68.75 }, top10Pct: 40.3839, holdersCount: 1015312,
+    });
+    const s = await source(cg, BEAT, null);
+    const card = assessTokenHealth({ mint: BEAT, coin: null, token: s.token, info: s.info, pools: s.pools, now: s.now });
+    expect(card).toMatchObject({ symbol: 'BEAT', gtScore: 71.42857142857143, gtVerified: false, risk: 'high' });
+    expect(card.checks.find((c) => c.id === 'age')).toMatchObject({ level: 'risk', title: { en: 'Brand-new market' } });
   });
 });
 

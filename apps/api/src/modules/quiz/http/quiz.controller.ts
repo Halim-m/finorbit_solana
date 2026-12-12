@@ -8,6 +8,7 @@ import {
   type LiveView,
   type QuestionView,
   type ResultView,
+  type TokenHealth,
   type TokenMarket,
 } from '@finscope/contracts';
 import { RateLimit } from '../../../shared/http/rate-limit.guard.js';
@@ -55,6 +56,12 @@ export class QuizController {
   @RateLimit(QUIZ_LIMIT)
   marketCard(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number): Promise<TokenMarket> {
     return this.market.card(user.onboarded, id);
+  }
+
+  @Get(':id/health')
+  @RateLimit(QUIZ_LIMIT)
+  healthCard(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number): Promise<TokenHealth> {
+    return this.market.health(user.onboarded, id);
   }
 
   @Get(':id/eligibility/check')

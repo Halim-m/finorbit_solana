@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { BoardList, TokenMarket, TrendingResponse, BoardRows, CampaignListResponse, ExchangeList, CampaignSummary, EarningsResponse, LeaderboardResponse, LiveView, NotificationList, ProfileSummaryResponse, SocialState, StepsView, SupportList, TaskList, WalletList } from "@finscope/contracts";
+import { BoardList, TokenHealth, TokenMarket, TrendingResponse, BoardRows, CampaignListResponse, ExchangeList, CampaignSummary, EarningsResponse, LeaderboardResponse, LiveView, NotificationList, ProfileSummaryResponse, SocialState, StepsView, SupportList, TaskList, WalletList } from "@finscope/contracts";
 import { useSession } from "./session";
 
 export function useCampaigns() {
@@ -18,6 +18,18 @@ export function useCampaign(id: number | null) {
     queryKey: ["campaign", id],
     enabled: status === "signedIn" && id !== null,
     queryFn: () => client.request("GET", `/campaigns/${id}`, { schema: CampaignSummary }),
+  });
+}
+
+/** The campaign token's health card: rule-based checks over CoinGecko onchain data. */
+export function useCampaignHealth(id: number | null) {
+  const { client, status } = useSession();
+  return useQuery({
+    queryKey: ["campaign-health", id],
+    enabled: status === "signedIn" && id !== null,
+    queryFn: () => client.request("GET", `/campaigns/${id}/health`, { schema: TokenHealth }),
+    staleTime: 5 * 60_000,
+    retry: false,
   });
 }
 

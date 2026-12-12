@@ -37,6 +37,40 @@ describe('admin password sign-in', () => {
     expect(list.statusCode).toBe(200);
   });
 
+  it('signs the jury in read-only: views and analysis open, nothing that saves, publishes, pays or lists people', async () => {
+    const JURY = 'judges see everything, change nothing';
+    app = await buildApp(inject('databaseUrl'), { ADMIN_PASSWORD: PASSWORD, ADMIN_EMAILS: 'boss@example.com', JURY_PASSWORD: JURY });
+    const boss = (await login(app, PASSWORD)).json().accessToken as string;
+    const jury = await login(app, JURY);
+    expect(jury.statusCode, jury.body).toBe(200);
+    expect(jury.json().user).toMatchObject({ email: 'jury@finorbit.invalid', providers: ['admin'] });
+    const token = jury.json().accessToken as string;
+    const call = (method: 'GET' | 'POST' | 'PUT', url: string, as = token, payload?: object) =>
+      app!.inject({ method, url, headers: { authorization: `Bearer ${as}` }, ...(payload ? { payload } : {}) });
+
+    expect((await call('GET', '/admin/whoami')).json()).toEqual({ role: 'jury' });
+    expect((await call('GET', '/admin/whoami', boss)).json()).toEqual({ role: 'admin' });
+    expect((await call('GET', '/admin/campaigns')).statusCode).toBe(200);
+    const id = (await call('PUT', '/admin/campaigns/0', boss, { title: { tr: 'Jüri', en: 'Jury' }, isOnboarding: false, penaltySeconds: 30, eligibility: 'list', tiers: [], content: [], questions: [] })).json().id as number;
+    expect((await call('GET', `/admin/campaigns/${id}`)).statusCode).toBe(200);
+    expect((await call('GET', `/admin/campaigns/${id}/payout`)).statusCode).toBe(200);
+    expect((await call('GET', `/admin/campaigns/${id}/winners`)).statusCode).toBe(200);
+
+    for (const [method, url] of [
+      ['PUT', `/admin/campaigns/${id}`], ['POST', `/admin/campaigns/${id}/publish`], ['POST', `/admin/campaigns/${id}/close`],
+      ['POST', `/admin/campaigns/${id}/payout/prepare`], ['POST', `/admin/campaigns/${id}/payout/fund-check`],
+      ['POST', '/admin/campaigns/from-coingecko'], ['GET', '/admin/users'], ['GET', '/admin/wallet-owners'],
+    ] as const) {
+      const res = await call(method, url, token, method === 'GET' ? undefined : { coinId: 'bonk' });
+      expect([res.statusCode, res.json()], `${method} ${url}`).toEqual([403, { code: 'read_only' }]);
+    }
+  });
+
+  it('keeps the jury password off when it is not configured', async () => {
+    app = await buildApp(inject('databaseUrl'), { ADMIN_PASSWORD: PASSWORD, ADMIN_EMAILS: 'boss@example.com' });
+    expect((await login(app, 'judges see everything, change nothing')).json()).toEqual({ code: 'invalid_admin_password' });
+  });
+
   it('slows guessing down per address', async () => {
     app = await buildApp(inject('databaseUrl'), { ADMIN_PASSWORD: PASSWORD, ADMIN_EMAILS: 'boss@example.com' });
     const codes: number[] = [];

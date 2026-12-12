@@ -1,7 +1,7 @@
 "use client";
 
-import { ApiError, useCampaignMarket, useSession, useTrending } from "@finscope/app-core";
-import { EligibilityCheck, type CampaignSummary, type TrendingToken } from "@finscope/contracts";
+import { ApiError, useCampaignHealth, useCampaignMarket, useSession, useTrending } from "@finscope/app-core";
+import { EligibilityCheck, type CampaignSummary, type HealthCheck, type TrendingToken } from "@finscope/contracts";
 import { useState } from "react";
 import { useApp } from "@/lib/app-context";
 import { errorKey } from "@/lib/errors";
@@ -74,6 +74,52 @@ export function MarketCard({ campaignId }: { campaignId: number }) {
         <Attribution />
         {m.links.coingecko && <a href={m.links.coingecko} target="_blank" rel="noopener noreferrer" className="muted" style={{ fontSize: 12 }}>↗ {m.symbol}</a>}
       </div>
+    </div>
+  );
+}
+
+const LEVEL_COLOR: Record<HealthCheck["level"], string> = { good: "var(--green)", watch: "var(--yellow)", risk: "var(--red)" };
+const RISK_TAG = { low: "g", medium: "y", high: "r" } as const;
+
+/** The campaign token's health: contract authorities, holders, liquidity, age, trading and volatility, from CoinGecko. */
+export function HealthCard({ campaignId }: { campaignId: number }) {
+  const { t, lang } = useApp();
+  const q = useCampaignHealth(campaignId);
+  const [open, setOpen] = useState(false);
+  if (q.isError) return null; // the market card already says when CoinGecko cannot answer
+  const h = q.data;
+  if (!h) return <div className="skel" style={{ minHeight: 96 }} />;
+  // red flags first, then cautions: what matters most is on top when the list is folded
+  const order = { risk: 0, watch: 1, good: 2 } as const;
+  const checks = [...h.checks].sort((a, b) => order[a.level] - order[b.level]);
+  const shown = open ? checks : checks.slice(0, 4);
+  return (
+    <div className="card flat" style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
+      <div className="row between" style={{ flexWrap: "wrap", gap: 8 }}>
+        <div><b>{t("healthTitle")}</b> <span className="lbl">{h.symbol}</span></div>
+        <span className={`tag ${RISK_TAG[h.risk]}`}>{t(h.risk === "low" ? "riskLow" : h.risk === "medium" ? "riskMedium" : "riskHigh")}</span>
+      </div>
+      {h.gtScore !== null && (
+        <div className="kv" style={{ padding: "4px 0" }}>
+          <span className="lbl">{t("gtScore")}{h.gtVerified ? " ✓" : ""}</span>
+          <b className="mono">{Math.round(h.gtScore)}/100</b>
+        </div>
+      )}
+      <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
+        {shown.map((c) => (
+          <li key={c.id} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+            <span aria-hidden style={{ width: 10, height: 10, borderRadius: 99, background: LEVEL_COLOR[c.level], border: "2px solid var(--bd)", flex: "none", marginTop: 5 }} />
+            <div style={{ minWidth: 0 }}>
+              <b style={{ fontSize: 14 }}>{c.title[lang]}</b>
+              <span className="sr-only"> ({t(c.level === "good" ? "levelGood" : c.level === "watch" ? "levelWatch" : "levelRisk")})</span>
+              <div className="muted" style={{ fontSize: 13 }}>{c.detail[lang]}</div>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {checks.length > 4 && <button className="btn sm" onClick={() => setOpen((o) => !o)}>{open ? t("showLess") : fill(t("showAllChecks"), { n: String(checks.length) })}</button>}
+      <p className="muted" style={{ fontSize: 12 }}>{t("healthNote")}</p>
+      <Attribution />
     </div>
   );
 }

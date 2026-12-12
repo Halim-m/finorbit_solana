@@ -50,6 +50,9 @@ const EnvSchema = z
   // one shared admin password, like the analytics panel's: signs in as the first ADMIN_EMAILS address.
   // Shorter than 16 characters = the password sign-in stays closed.
   ADMIN_PASSWORD: z.string().min(12).optional(),
+  // a second password for hackathon judges: signs in a read-only console account (views, analysis, draft preview;
+  // nothing that saves, publishes or moves money). Shorter than 16 characters or unset = off.
+  JURY_PASSWORD: unsetIfEmpty(z.string().min(12)),
   // lets the analytics panel (which has its own admin login) call /admin/* on the user's behalf; unset = off
   INTERNAL_ADMIN_TOKEN: z.string().min(32).optional(),
   // built admin console (apps/admin), served at /console/ when this folder exists

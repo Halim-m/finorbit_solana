@@ -20,7 +20,7 @@ describe('parseEligibility: plain lines', () => {
   it('skips a header line and says which lines are wrong', () => {
     const { entries, problems } = parseEligibility(`address,tier\n${A},5\nnope\n${B},-1`, tiers);
     expect(entries).toEqual([]);
-    expect(problems).toEqual(['satır 2: kademe 0-1 arasında olmalı', 'satır 3: geçersiz adres', 'satır 4: kademe 0-1 arasında olmalı']);
+    expect(problems).toEqual(['line 2: tier must be 0-1', 'line 3: invalid address', 'line 4: tier must be 0-1']);
   });
 });
 
@@ -42,6 +42,6 @@ describe('parseEligibility: the analytics panel export', () => {
     const csv = [header, `Bronz,5,3,X,x@x.io,${A},1,1,t`, `Altın,25,4,Y,y@x.io,,1,1,t`, `Altın,25,5,Z,z@x.io,0xnope,1,1,t`].join('\n');
     const { entries, problems } = parseEligibility(csv, tiers);
     expect(entries).toEqual([]);
-    expect(problems).toEqual(['satır 3: cüzdan yok', 'satır 4: geçersiz adres', '"Bronz" adlı kademe bu kampanyada yok (kademe adları eski panelle aynı olmalı)']);
+    expect(problems).toEqual(['line 3: no wallet', 'line 4: invalid address', 'no tier named "Bronz" in this campaign (tier names must match the analytics export)']);
   });
 });

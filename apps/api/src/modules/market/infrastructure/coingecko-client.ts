@@ -23,6 +23,19 @@ const usd = (v: unknown): number | null => num(obj(v)['usd']);
 /** "solana_<address>" → "<address>". */
 const stripNetwork = (id: unknown): string => String(id ?? '').replace(/^solana_/, '');
 
+/** GeckoTerminal's "yes" / "no" (anything else, e.g. "unknown", is not known). */
+const yesNo = (v: unknown): boolean | null => (v === 'yes' || v === true ? true : v === 'no' || v === false ? false : null);
+function scoreDetails(v: unknown): OnchainTokenInfo['gtScoreDetails'] {
+  const d = obj(v);
+  const parts = { pool: num(d['pool']), transaction: num(d['transaction']), creation: num(d['creation']), info: num(d['info']), holders: num(d['holders']) };
+  return Object.values(parts).every((n) => n !== null) ? (parts as NonNullable<OnchainTokenInfo['gtScoreDetails']>) : null;
+}
+function trades(v: unknown): Pool['trades24h'] {
+  const t = obj(v);
+  const [buys, sells, buyers, sellers] = [num(t['buys']), num(t['sells']), num(t['buyers']), num(t['sellers'])];
+  return buys === null || sells === null ? null : { buys, sells, buyers: buyers ?? 0, sellers: sellers ?? 0 };
+}
+
 class NotFound extends Error {}
 
 /**
@@ -117,6 +130,12 @@ export class CoinGeckoClient implements MarketData {
         volume24hUsd: usd(md['total_volume']),
         athUsd: usd(md['ath']),
         athDate: str(obj(md['ath_date'])['usd']),
+        athChangePct: usd(md['ath_change_percentage']),
+        change7dPct: num(md['price_change_percentage_7d']),
+        change30dPct: num(md['price_change_percentage_30d']),
+        circulatingSupply: num(md['circulating_supply']),
+        maxSupply: num(md['max_supply']),
+        totalSupply: num(md['total_supply']),
         assetPlatformId: str(d['asset_platform_id']),
         solanaMint: str(platforms['solana']),
         sparkline7d: arr(obj(md['sparkline_7d'])['price']).map(num).filter((n): n is number => n !== null),
@@ -156,6 +175,13 @@ export class CoinGeckoClient implements MarketData {
         imageUrl: str(obj(a['image'])['large']) ?? str(a['image_url']),
         holdersCount: num(holders['count']),
         top10Pct: num(obj(holders['distribution_percentage'])['top_10']),
+        gtScore: num(a['gt_score']),
+        gtScoreDetails: scoreDetails(a['gt_score_details']),
+        gtVerified: a['gt_verified'] === true,
+        mintAuthority: yesNo(a['mint_authority']),
+        freezeAuthority: yesNo(a['freeze_authority']),
+        honeypot: yesNo(a['is_honeypot']),
+        developerHoldingPct: num(a['developer_holding_percentage']),
       };
     });
   }
@@ -250,6 +276,7 @@ export class CoinGeckoClient implements MarketData {
         change24hPct: num(obj(a['price_change_percentage'])['h24']),
         priceUsd: num(a['base_token_price_usd']),
         createdAt: str(a['pool_created_at']),
+        trades24h: trades(obj(a['transactions'])['h24']),
         baseMint: stripNetwork(baseId),
         baseToken: tokens.get(baseId) ?? null,
       };

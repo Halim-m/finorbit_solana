@@ -51,13 +51,13 @@ function parseAnalyticsExport(text: string, tiers: { name: string }[]): ParsedEl
       return;
     }
     const wallets = (fields[walletCol] ?? '').split(/\s+/).filter(Boolean);
-    if (wallets.length === 0) problems.push(`satır ${index + 2}: cüzdan yok`);
+    if (wallets.length === 0) problems.push(`line ${index + 2}: no wallet`);
     for (const wallet of wallets) {
       if (ADDRESS.test(wallet)) entries.push({ address: wallet, tierPosition: position });
-      else problems.push(`satır ${index + 2}: geçersiz adres`);
+      else problems.push(`line ${index + 2}: invalid address`);
     }
   });
-  for (const name of unknown) problems.push(`"${name}" adlı kademe bu kampanyada yok (kademe adları eski panelle aynı olmalı)`);
+  for (const name of unknown) problems.push(`no tier named "${name}" in this campaign (tier names must match the analytics export)`);
   return { entries, problems };
 }
 
@@ -78,12 +78,12 @@ export function parseEligibility(text: string, tiers: { name: string }[]): Parse
     const [address, tier] = line.split(/[\s,;]+/);
     if (!ADDRESS.test(address ?? '')) {
       if (index === 0 && /address|adres|wallet|cüzdan/i.test(line)) return; // header
-      problems.push(`satır ${index + 1}: geçersiz adres`);
+      problems.push(`line ${index + 1}: invalid address`);
       return;
     }
     const position = tier === undefined ? 0 : Number(tier);
     if (!Number.isInteger(position) || position < 0 || position >= tiers.length) {
-      problems.push(`satır ${index + 1}: kademe 0-${Math.max(0, tiers.length - 1)} arasında olmalı`);
+      problems.push(`line ${index + 1}: tier must be 0-${Math.max(0, tiers.length - 1)}`);
       return;
     }
     entries.push({ address: address!, tierPosition: position });

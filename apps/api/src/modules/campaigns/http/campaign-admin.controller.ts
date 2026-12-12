@@ -4,9 +4,11 @@ import {
   EligibilityInput,
   FromCoinGeckoBody,
   type AdminCampaign,
+  type CampaignInput as CampaignDraft,
 } from '@finscope/contracts';
+import { RateLimit } from '../../../shared/http/rate-limit.guard.js';
 import { ZodPipe } from '../../../shared/http/zod.pipe.js';
-import { AdminGuard } from '../../identity/index.js';
+import { AdminGuard, JuryCanRead } from '../../identity/index.js';
 import { CampaignAdmin } from '../application/campaign-admin.js';
 
 @Controller('admin/campaigns')
@@ -15,11 +17,13 @@ export class CampaignAdminController {
   constructor(private readonly admin: CampaignAdmin) {}
 
   @Get()
+  @JuryCanRead()
   list() {
     return this.admin.list();
   }
 
   @Get(':id')
+  @JuryCanRead()
   get(@Param('id', ParseIntPipe) id: number): Promise<AdminCampaign> {
     return this.admin.get(id);
   }
@@ -28,6 +32,15 @@ export class CampaignAdminController {
   @HttpCode(200)
   fromCoinGecko(@Body(new ZodPipe(FromCoinGeckoBody)) body: FromCoinGeckoBody): Promise<AdminCampaign> {
     return this.admin.fromCoinGecko(body);
+  }
+
+  /** The draft from-coingecko would save, without saving it: the jury's console shows what a campaign would be. */
+  @Post('from-coingecko/preview')
+  @HttpCode(200)
+  @JuryCanRead()
+  @RateLimit({ bucket: 'cg-preview', limit: 20, windowSeconds: 60, by: 'user', scope: 'local' })
+  preview(@Body(new ZodPipe(FromCoinGeckoBody)) body: FromCoinGeckoBody): Promise<CampaignDraft> {
+    return this.admin.previewFromCoinGecko(body);
   }
 
   // id 0 creates a draft; any other id replaces that draft

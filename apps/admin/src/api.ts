@@ -1,4 +1,4 @@
-import { AdminCampaign, AdminCampaignList, HolderList, PayoutView, SessionResponse, TokenPair, WinnersResponse, type CampaignInput, type EligibilityInput, type FromCoinGeckoBody } from '@finscope/contracts';
+import { AdminCampaign, AdminCampaignList, AdminWhoami, CampaignInput, HolderList, PayoutView, SessionResponse, TokenAnalysis, TokenPair, WinnersResponse, type EligibilityInput, type FromCoinGeckoBody } from '@finscope/contracts';
 import type { z } from 'zod';
 
 // The refresh token lives in an HttpOnly cookie on the API (this console is served by the API itself, /console/), out
@@ -116,6 +116,11 @@ export const publishCampaign = (id: number) => request('POST', `/admin/campaigns
 export const closeCampaign = (id: number) => request('POST', `/admin/campaigns/${id}/close`, AdminCampaign);
 export const campaignFromCoinGecko = (body: FromCoinGeckoBody) => request('POST', '/admin/campaigns/from-coingecko', AdminCampaign, body);
 export const topHolders = (mint: string) => request('GET', `/admin/market/holders/${mint}`, HolderList);
+export const previewFromCoinGecko = (body: FromCoinGeckoBody) => request('POST', '/admin/campaigns/from-coingecko/preview', CampaignInput, body);
+/** A CoinGecko coin id or a Solana mint: market card, health checks and top holders. */
+export const analyzeToken = (query: string) => request('GET', `/admin/market/analysis/${encodeURIComponent(query)}`, TokenAnalysis);
+/** A full admin, or the jury's read-only account. */
+export const whoami = () => request('GET', '/admin/whoami', AdminWhoami);
 
 // payout: freeze the winners, fund the treasury, check the balance on chain
 export const getPayout = (id: number) => request('GET', `/admin/campaigns/${id}/payout`, PayoutView);

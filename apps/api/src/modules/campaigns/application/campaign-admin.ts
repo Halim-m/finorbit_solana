@@ -45,6 +45,10 @@ export class CampaignAdmin implements OnModuleInit {
   }
 
   /** A new draft prefilled from CoinGecko: content, key facts and questions computed from its data. The admin reviews it. */
+  previewFromCoinGecko(body: FromCoinGeckoBody): Promise<CampaignInput> {
+    return this.market.draftInput(body);
+  }
+
   async fromCoinGecko(body: FromCoinGeckoBody): Promise<AdminCampaign> {
     return this.save(0, await this.market.draftInput(body));
   }

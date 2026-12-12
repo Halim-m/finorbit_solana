@@ -11,6 +11,7 @@ import {
   SessionResponse,
   TokenPair,
   UpdateProfileBody,
+  AdminWhoami,
 } from './auth.js';
 import {
   AdminCampaign,
@@ -27,7 +28,7 @@ import {
   ResultView,
 } from './campaigns.js';
 import { HealthResponse } from './health.js';
-import { FromCoinGeckoBody, HolderList, TokenMarket, TrendingResponse } from './market.js';
+import { FromCoinGeckoBody, HolderList, TokenAnalysis, TokenHealth, TokenMarket, TrendingResponse } from './market.js';
 import { MergeBody } from './accounts.js';
 import { ConnectExchangeBody, ExchangeList, ExchangeStatsList, ExchangeTradeDays, ExchangeView } from './exchanges.js';
 import { RequirementAdmin, RequirementAdminList, RequirementInput, SocialState, StepsView, TelegramConfirmBody, TelegramStartResponse, XCallbackQuery, XStartBody, XStartResponse } from './social.js';
@@ -590,6 +591,13 @@ export const routes = {
     auth: true,
     responses: { 200: TokenMarket },
   },
+  campaignHealth: {
+    method: 'get',
+    path: '/campaigns/{id}/health',
+    summary: 'The campaign token\'s health card: authorities, holder concentration, liquidity, pool age, trading and volatility checks from CoinGecko onchain data',
+    auth: true,
+    responses: { 200: TokenHealth },
+  },
   checkEligibility: {
     method: 'get',
     path: '/campaigns/{id}/eligibility/check',
@@ -610,6 +618,28 @@ export const routes = {
     summary: 'Top holders of a Solana token with their USD value (CoinGecko)',
     auth: true,
     responses: { 200: HolderList },
+  },
+  adminMarketAnalysis: {
+    method: 'get',
+    path: '/admin/market/analysis/{query}',
+    summary: 'Analyse a token by CoinGecko coin id or Solana mint: market card, health checks and top holders (CoinGecko)',
+    auth: true,
+    responses: { 200: TokenAnalysis },
+  },
+  adminCampaignFromCoinGeckoPreview: {
+    method: 'post',
+    path: '/admin/campaigns/from-coingecko/preview',
+    summary: 'The draft from-coingecko would create, without saving it (open to the jury\'s read-only account)',
+    auth: true,
+    body: FromCoinGeckoBody,
+    responses: { 200: CampaignInput },
+  },
+  adminWhoami: {
+    method: 'get',
+    path: '/admin/whoami',
+    summary: 'Whether the console session is a full admin or the jury\'s read-only account',
+    auth: true,
+    responses: { 200: AdminWhoami },
   },
   adminCampaignFromCoinGecko: {
     method: 'post',

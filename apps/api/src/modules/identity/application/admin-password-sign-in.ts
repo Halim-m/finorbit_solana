@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { SessionResponse } from '@finscope/contracts';
 import { ENV, type Env } from '../../../shared/config/env.js';
 import { DomainError } from '../../../shared/kernel/domain-error.js';
+import { JURY_EMAIL } from '../domain/jury.js';
 import { SignIn } from './sign-in.js';
 
 const digest = (value: string) => createHash('sha256').update(value).digest();
@@ -23,12 +24,15 @@ export class AdminPasswordSignIn {
 
   execute(password: string): Promise<SessionResponse> {
     const email = this.env.ADMIN_EMAILS.split(',').map((e) => e.trim().toLowerCase()).find(Boolean);
-    const configured = this.env.ADMIN_PASSWORD;
-    if (!configured || configured.length < MIN_ADMIN_PASSWORD || !email) throw new DomainError('not_found', 'not_found');
-    // compare digests, so neither length nor content of the password leaks through timing
-    if (!timingSafeEqual(digest(password), digest(configured))) {
-      throw new DomainError('unauthenticated', 'invalid_admin_password');
-    }
-    return this.signIn.signInWith({ provider: 'admin', subject: email, email, emailVerified: true, name: null });
+    const admin = this.env.ADMIN_PASSWORD && this.env.ADMIN_PASSWORD.length >= MIN_ADMIN_PASSWORD && email ? this.env.ADMIN_PASSWORD : null;
+    const jury = this.env.JURY_PASSWORD && this.env.JURY_PASSWORD.length >= MIN_ADMIN_PASSWORD ? this.env.JURY_PASSWORD : null;
+    if (!admin && !jury) throw new DomainError('not_found', 'not_found');
+    // compare digests, so neither length nor content of the password leaks through timing; both are always compared
+    const isAdmin = admin !== null && timingSafeEqual(digest(password), digest(admin));
+    const isJury = jury !== null && timingSafeEqual(digest(password), digest(jury));
+    if (isAdmin) return this.signIn.signInWith({ provider: 'admin', subject: email!, email: email!, emailVerified: true, name: null });
+    // the jury's read-only account: AdminGuard lets it through only on routes marked @JuryCanRead
+    if (isJury) return this.signIn.signInWith({ provider: 'admin', subject: JURY_EMAIL, email: JURY_EMAIL, emailVerified: true, name: 'Jury' });
+    throw new DomainError('unauthenticated', 'invalid_admin_password');
   }
 }

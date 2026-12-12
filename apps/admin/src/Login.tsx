@@ -3,13 +3,13 @@ import { Logo } from './Logo';
 import { ApiError, signInAdmin, signInDev, signInGoogle } from './api';
 
 const MESSAGES: Record<string, string> = {
-  invalid_admin_password: 'Parola yanlış.',
-  rate_limited: 'Çok fazla deneme; bir dakika bekle.',
-  not_found: 'Bu giriş bu sunucuda kapalı.',
-  not_admin: 'Bu hesap yönetici listesinde değil.',
+  invalid_admin_password: 'Wrong password.',
+  rate_limited: 'Too many attempts; wait a minute.',
+  not_found: 'This sign-in is turned off on this server.',
+  not_admin: 'This account is not on the admin list.',
 };
 
-/** Same as the analytics panel: one admin password. The prototype secret and a Google token are kept below for later. */
+/** One admin password (or the jury's read-only password). The prototype secret and a Google token are kept below. */
 export function Login({ onDone }: { onDone: () => void }) {
   const [password, setPassword] = useState('');
   const [email, setEmail] = useState('');
@@ -25,7 +25,7 @@ export function Login({ onDone }: { onDone: () => void }) {
       await action();
       onDone();
     } catch (e) {
-      setError(e instanceof ApiError ? (MESSAGES[e.code] ?? e.code) : 'giriş yapılamadı');
+      setError(e instanceof ApiError ? (MESSAGES[e.code] ?? e.code) : 'could not sign in');
     } finally {
       setBusy(false);
     }
@@ -35,7 +35,7 @@ export function Login({ onDone }: { onDone: () => void }) {
     <main style={{ maxWidth: 420 }}>
       <h1 className="brand">
         <Logo size={34} />
-        Finorbit yönetim
+        Finorbit console
       </h1>
       <form
         className="card"
@@ -45,27 +45,28 @@ export function Login({ onDone }: { onDone: () => void }) {
         }}
       >
         <label>
-          Yönetici parolası
+          Password
           <input type="password" autoFocus autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
-        <p><button type="submit" disabled={busy || !password}>Giriş</button></p>
+        <p><button type="submit" disabled={busy || !password}>Sign in</button></p>
+        <p style={{ color: 'var(--muted)', fontSize: 13, margin: 0 }}>Hackathon judges: the read-only jury password is in the project README.</p>
       </form>
       {error && <p className="error">{error}</p>}
 
       <details>
-        <summary>Diğer giriş yolları</summary>
+        <summary>Other ways to sign in</summary>
         <div className="card">
-          <h2>Prototip sırrı</h2>
+          <h2>Prototype secret</h2>
           <div className="grid">
-            <label>E-posta<input value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" /></label>
-            <label>Geliştirme sırrı<input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} /></label>
+            <label>Email<input value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" /></label>
+            <label>Dev secret<input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} /></label>
           </div>
-          <p><button disabled={busy || !email.includes('@') || secret.length < 24} onClick={() => run(() => signInDev(email.trim(), secret.trim()))}>Giriş</button></p>
+          <p><button disabled={busy || !email.includes('@') || secret.length < 24} onClick={() => run(() => signInDev(email.trim(), secret.trim()))}>Sign in</button></p>
         </div>
         <div className="card">
-          <h2>Google kimlik belirteci</h2>
+          <h2>Google ID token</h2>
           <label>ID token<textarea value={idToken} onChange={(e) => setIdToken(e.target.value)} /></label>
-          <p><button className="ghost" disabled={busy || idToken.length < 20} onClick={() => run(() => signInGoogle(idToken.trim()))}>Google ile gir</button></p>
+          <p><button className="ghost" disabled={busy || idToken.length < 20} onClick={() => run(() => signInGoogle(idToken.trim()))}>Sign in with Google</button></p>
         </div>
       </details>
     </main>

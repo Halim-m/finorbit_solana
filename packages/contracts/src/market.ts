@@ -84,3 +84,40 @@ export const HolderList = z.object({
   ...Attribution,
 });
 export type HolderList = z.infer<typeof HolderList>;
+
+/** One signal of a token's health, computed from CoinGecko onchain data. */
+export const HealthCheck = z.object({
+  id: z.enum(['authorities', 'honeypot', 'concentration', 'developer', 'liquidity', 'age', 'activity', 'turnover', 'volatility', 'drawdown', 'supply']),
+  level: z.enum(['good', 'watch', 'risk']),
+  title: z.object({ tr: z.string(), en: z.string() }),
+  detail: z.object({ tr: z.string(), en: z.string() }),
+});
+export type HealthCheck = z.infer<typeof HealthCheck>;
+
+/**
+ * GET /campaigns/:id/health: the campaign token's health card. A rule-based reading of CoinGecko onchain data
+ * (contract authorities, holder concentration, liquidity, pool age, trading, volatility), not financial advice.
+ */
+export const TokenHealth = z.object({
+  mint: z.string(),
+  name: z.string(),
+  symbol: z.string(),
+  /** Overall risk from the checks: high with two red flags (or one critical), medium with one or several cautions. */
+  risk: z.enum(['low', 'medium', 'high']),
+  gtScore: z.number().nullable(),
+  gtScoreDetails: z.object({ pool: z.number(), transaction: z.number(), creation: z.number(), info: z.number(), holders: z.number() }).nullable(),
+  gtVerified: z.boolean(),
+  holdersCount: z.number().nullable(),
+  top10Pct: z.number().nullable(),
+  checks: z.array(HealthCheck),
+  ...Attribution,
+});
+export type TokenHealth = z.infer<typeof TokenHealth>;
+
+/** GET /admin/market/analysis/:query: everything the console shows about a token (CoinGecko coin id or Solana mint). */
+export const TokenAnalysis = z.object({
+  market: TokenMarket,
+  health: TokenHealth,
+  holders: HolderList.shape.holders,
+});
+export type TokenAnalysis = z.infer<typeof TokenAnalysis>;
