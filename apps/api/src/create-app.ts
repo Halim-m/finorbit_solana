@@ -26,7 +26,11 @@ export async function configureApp(app: NestFastifyApplication, env?: Pick<Env, 
   });
   // the API is read by the web app from another origin: bearer tokens, plus the refresh cookie on /auth. Credentials
   // are allowed only for the fixed origin list (never a wildcard), and @fastify/cors adds Vary: Origin.
-  await app.register(helmet, { crossOriginResourcePolicy: { policy: 'cross-origin' } });
+  await app.register(helmet, {
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+    // the console shows token logos straight from CoinGecko's image hosts; nothing else is loaded from elsewhere
+    contentSecurityPolicy: { directives: { 'img-src': ["'self'", 'data:', 'https://coin-images.coingecko.com', 'https://assets.geckoterminal.com'] } },
+  });
   const origins = (env?.CORS_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean);
   const appCors = { origin: origins.length ? origins : false, credentials: true, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], maxAge: 600 };
   // Solana Actions (Blinks) are fetched by wallets and Blink clients from any origin, without credentials: the spec

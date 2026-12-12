@@ -99,6 +99,13 @@ describe('application', () => {
     expect(res.body).toBe(JSON.stringify({ code: 'internal_error' }));
   });
 
+  it('lets pages show token logos from CoinGecko\'s image hosts and nothing else from elsewhere', async () => {
+    const res = await app.inject({ method: 'GET', url: '/healthz' });
+    const csp = String(res.headers['content-security-policy']);
+    expect(csp).toContain("img-src 'self' data: https://coin-images.coingecko.com https://assets.geckoterminal.com");
+    expect(csp).toContain("default-src 'self'");
+  });
+
   it('uses the same error shape for unknown routes', async () => {
     const res = await app.inject({ method: 'GET', url: '/nope' });
     expect(res.statusCode).toBe(404);
