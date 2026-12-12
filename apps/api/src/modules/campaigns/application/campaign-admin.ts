@@ -1,9 +1,10 @@
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
-import type { AdminCampaign, CampaignInput, EligibilityInput } from '@finscope/contracts';
+import type { AdminCampaign, CampaignInput, EligibilityInput, FromCoinGeckoBody } from '@finscope/contracts';
 import { CLOCK, type Clock } from '../../../shared/kernel/clock.js';
 import { DomainError } from '../../../shared/kernel/domain-error.js';
 import { EVENT_BUS, type EventBus } from '../../../shared/kernel/events.js';
 import { TRANSACTOR, type Transactor } from '../../../shared/kernel/transactor.js';
+import { MarketService } from '../../market/index.js';
 import { publishProblems, type Campaign } from '../domain/campaign.js';
 import { CampaignCatalog } from './campaign-catalog.js';
 import { CAMPAIGN_REPOSITORY, WALLET_OWNERS, type CampaignRepository, type WalletOwners } from '../ports/campaign-repository.js';
@@ -17,6 +18,7 @@ export class CampaignAdmin implements OnModuleInit {
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(EVENT_BUS) private readonly events: EventBus,
     private readonly catalog: CampaignCatalog,
+    private readonly market: MarketService,
   ) {}
 
   onModuleInit(): void {
@@ -40,6 +42,11 @@ export class CampaignAdmin implements OnModuleInit {
     this.checkInput(input);
     const savedId = await this.transactor.run(() => this.campaigns.saveDraft(id, input));
     return this.get(savedId);
+  }
+
+  /** A new draft prefilled from CoinGecko: content, key facts and questions computed from its data. The admin reviews it. */
+  async fromCoinGecko(body: FromCoinGeckoBody): Promise<AdminCampaign> {
+    return this.save(0, await this.market.draftInput(body));
   }
 
   async setEligibility(id: number, input: EligibilityInput): Promise<AdminCampaign> {
@@ -76,6 +83,7 @@ export class CampaignAdmin implements OnModuleInit {
     const bad = input.questions.findIndex((q) => q.correctIndex >= q.options.length);
     if (bad >= 0) throw new DomainError('invalid', 'correct_index_out_of_range', { question: bad });
     if (input.isOnboarding && input.tiers.length > 0) throw new DomainError('invalid', 'onboarding_has_tiers');
+    if (input.isOnboarding && input.eligibility === 'holding') throw new DomainError('invalid', 'onboarding_has_holding_rule');
   }
 
   private async view(campaign: Campaign): Promise<AdminCampaign> {
@@ -92,7 +100,10 @@ export class CampaignAdmin implements OnModuleInit {
       ...(campaign.coverUrl ? { coverUrl: campaign.coverUrl } : {}),
       ...(campaign.videoUrl ? { videoUrl: campaign.videoUrl } : {}),
       ...(campaign.tokenAddress ? { tokenAddress: campaign.tokenAddress } : {}),
-      tiers: campaign.tiers.map((t) => ({ name: t.name, rewardPerUser: t.rewardPerUser, maxWinners: t.maxWinners })),
+      eligibility: campaign.eligibility,
+      tiers: campaign.tiers.map((t) => ({
+        name: t.name, rewardPerUser: t.rewardPerUser, maxWinners: t.maxWinners, ...(t.minHoldingUsd !== null ? { minHoldingUsd: t.minHoldingUsd } : {}),
+      })),
       content: campaign.content,
       questions: campaign.questions.map((q) => ({ prompt: q.prompt, options: q.options, correctIndex: q.correctIndex })),
       status: campaign.status,

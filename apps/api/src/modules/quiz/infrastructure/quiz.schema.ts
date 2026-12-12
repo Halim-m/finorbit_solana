@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { bigint, bigserial, boolean, index, integer, jsonb, text, timestamp, unique } from 'drizzle-orm/pg-core';
 import { core } from '../../../shared/db/core.schema.js';
+import type { HoldingSnapshot } from '../domain/participation.js';
 
 // campaign and user ids are plain numbers: this module never reads another module's tables
 export const participations = core.table(
@@ -21,6 +22,8 @@ export const participations = core.table(
     outcome: text(), // won | full | done | disqualified
     slotNo: integer(),
     flags: jsonb().$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    // holding campaigns: the valuation the tier was given on (wallets, amount, CoinGecko price, value, when)
+    holding: jsonb().$type<HoldingSnapshot>(),
   },
   (t) => [unique('participations_campaign_user').on(t.campaignId, t.userId), index().on(t.userId)],
 );

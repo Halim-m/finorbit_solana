@@ -1,11 +1,12 @@
 "use client";
 
-import { fmtTime, toCampaign, useCampaign, useCountdown, useLive, useTasks } from "@finscope/app-core";
+import { fmtTime, toCampaign, useCampaign, useCampaignMarket, useCountdown, useLive, useTasks } from "@finscope/app-core";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Busy } from "@/components/Busy";
 import { Icon } from "@/components/icons";
+import { HoldingPanel, MarketCard } from "@/components/Market";
 import { Shell } from "@/components/Shell";
 import { useApp } from "@/lib/app-context";
 
@@ -19,13 +20,17 @@ function Detail() {
   const sec = useCountdown(c?.endsInSec ?? c?.startsInSec ?? 0, !!c && c.status !== "ended");
   const [tab, setTab] = useState(0);
   const myTasks = (useTasks().data?.tasks ?? []).filter((x) => x.campaignId === id);
+  const market = useCampaignMarket(q.data && !q.data.isOnboarding ? id : null);
 
   if (q.isError) return <main className="wrap"><div className="empty"><h3>{t("somethingWrong")}</h3><Link className="btn y" href="/campaigns/">{t("backToCampaigns")}</Link></div></main>;
   if (!c || !q.data) return <main className="wrap"><Busy /></main>;
 
   const sections = q.data.content ?? [];
   const cur = sections[Math.min(tab, Math.max(0, sections.length - 1))];
-  const open = c.status === "active" && c.eligible && !q.data.outcome;
+  // a holding campaign lets anyone try to join: the server values their holding then and either lets them in or says why
+  const byHolding = q.data.eligibility.rule === "holding";
+  const canTry = c.eligible || (byHolding && !q.data.joined);
+  const open = c.status === "active" && canTry && !q.data.outcome;
   const upcoming = c.status === "upcoming";
   const intro = q.data.isOnboarding;
   return (
@@ -65,7 +70,7 @@ function Detail() {
         <aside style={{ display: "flex", flexDirection: "column", gap: 14, position: "sticky", top: 20 }}>
           {!intro && (
             <div className="card" style={upcoming ? { background: "var(--yellow-soft)" } : undefined}>
-              <div className="row between"><span className="lbl">{t("potentialReward")}</span>{c.eligible ? <span className="tag g">✓ {t("eligible")}{c.segment ? ` · ${c.segment}` : ""}</span> : <span className="tag">{t("closedCard")}</span>}</div>
+              <div className="row between"><span className="lbl">{t("potentialReward")}</span>{c.eligible ? <span className="tag g">✓ {t("eligible")}{c.segment ? ` · ${c.segment}` : ""}</span> : byHolding ? <span className="tag y">{c.segment}</span> : <span className="tag">{t("closedCard")}</span>}</div>
               <div className="prize" style={{ fontSize: 52, margin: "10px 0 6px" }}>${c.reward}</div>
               {c.slotsTotal > 0 && (
                 <div className="row between" style={{ marginTop: 6 }}><span className="lbl">{t("quota")}</span>
@@ -79,7 +84,9 @@ function Detail() {
           {myTasks.length > 0 && <Link href="/tasks/" className="card" style={{ padding: "14px 16px", background: "var(--blue-soft)" }}><div className="row between"><div><b>{t("taskOpen")}</b><div className="muted" style={{ fontSize: 13 }}>{myTasks[0]!.title[lang]} · +${myTasks[0]!.bonus}</div></div><span className="tag b">{t("taskTag")}</span></div></Link>}
           {open && <button className="btn y lg block" onClick={() => router.push(`/play/?id=${c.id}`)}>{intro ? t("startIntroQuiz") : `${t("goSurvey")}${c.reward ? ` · $${c.reward}` : ""}`}</button>}
           {upcoming && <button className="btn lg block" disabled><Icon name="lock" />{t("surveyLocked")} · {fmtTime(sec)}</button>}
-          {!c.eligible && c.status !== "ended" && <div className="notice"><span style={{ fontSize: 13.5 }}>{t("lockedBody")}</span></div>}
+          {!intro && id !== null && <MarketCard campaignId={id} />}
+          {byHolding && <HoldingPanel summary={q.data} symbol={market.data?.symbol ?? ""} />}
+          {!canTry && c.status !== "ended" && <div className="notice"><span style={{ fontSize: 13.5 }}>{t("lockedBody")}</span></div>}
           {!intro && (
             <div className="card flat" style={{ padding: "14px 16px", display: "flex", flexDirection: "column", gap: 10 }}>
               <div className="lbl">{t("howItWorks")}</div>

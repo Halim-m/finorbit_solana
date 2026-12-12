@@ -1,4 +1,4 @@
-import { AdminCampaign, AdminCampaignList, PayoutView, SessionResponse, TokenPair, WinnersResponse, type CampaignInput, type EligibilityInput } from '@finscope/contracts';
+import { AdminCampaign, AdminCampaignList, HolderList, PayoutView, SessionResponse, TokenPair, WinnersResponse, type CampaignInput, type EligibilityInput, type FromCoinGeckoBody } from '@finscope/contracts';
 import type { z } from 'zod';
 
 // The refresh token lives in an HttpOnly cookie on the API (this console is served by the API itself, /console/), out
@@ -111,6 +111,8 @@ export const saveCampaign = (id: number, input: CampaignInput) => request('PUT',
 export const setEligibility = (id: number, input: EligibilityInput) => request('PUT', `/admin/campaigns/${id}/eligibility`, AdminCampaign, input);
 export const publishCampaign = (id: number) => request('POST', `/admin/campaigns/${id}/publish`, AdminCampaign);
 export const closeCampaign = (id: number) => request('POST', `/admin/campaigns/${id}/close`, AdminCampaign);
+export const campaignFromCoinGecko = (body: FromCoinGeckoBody) => request('POST', '/admin/campaigns/from-coingecko', AdminCampaign, body);
+export const topHolders = (mint: string) => request('GET', `/admin/market/holders/${mint}`, HolderList);
 
 // payout: freeze the winners, fund the treasury, check the balance on chain
 export const getPayout = (id: number) => request('GET', `/admin/campaigns/${id}/payout`, PayoutView);

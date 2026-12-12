@@ -5334,11 +5334,6 @@
                           "tokenAddress": {
                             "type": "string"
                           },
-                          "chainId": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          },
                           "minAmount": {
                             "type": "string"
                           },
@@ -5375,7 +5370,6 @@
                           "title",
                           "body",
                           "tokenAddress",
-                          "chainId",
                           "minAmount",
                           "holdDays",
                           "bonus",
@@ -5482,12 +5476,7 @@
                   },
                   "tokenAddress": {
                     "type": "string",
-                    "pattern": "^0x[0-9a-fA-F]{40}$"
-                  },
-                  "chainId": {
-                    "type": "integer",
-                    "exclusiveMinimum": 0,
-                    "maximum": 9007199254740991
+                    "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
                   },
                   "minAmount": {
                     "type": "string",
@@ -5511,7 +5500,6 @@
                   "title",
                   "body",
                   "tokenAddress",
-                  "chainId",
                   "minAmount",
                   "holdDays",
                   "bonus",
@@ -5584,11 +5572,6 @@
                     "tokenAddress": {
                       "type": "string"
                     },
-                    "chainId": {
-                      "type": "integer",
-                      "minimum": -9007199254740991,
-                      "maximum": 9007199254740991
-                    },
                     "minAmount": {
                       "type": "string"
                     },
@@ -5625,7 +5608,6 @@
                     "title",
                     "body",
                     "tokenAddress",
-                    "chainId",
                     "minAmount",
                     "holdDays",
                     "bonus",
@@ -5917,7 +5899,7 @@
                 "properties": {
                   "txHash": {
                     "type": "string",
-                    "pattern": "^0x[0-9a-fA-F]{64}$"
+                    "pattern": "^[1-9A-HJ-NP-Za-km-z]{64,90}$"
                   }
                 },
                 "required": [
@@ -8047,11 +8029,108 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "rule": {
+                                "type": "string",
+                                "enum": [
+                                  "list",
+                                  "holding"
+                                ]
+                              },
+                              "holding": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "mint": {
+                                        "type": "string"
+                                      },
+                                      "tiers": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "name": {
+                                              "type": "string"
+                                            },
+                                            "minHoldingUsd": {
+                                              "type": "string"
+                                            },
+                                            "rewardPerUser": {
+                                              "type": "string"
+                                            },
+                                            "maxWinners": {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            }
+                                          },
+                                          "required": [
+                                            "name",
+                                            "minHoldingUsd",
+                                            "rewardPerUser",
+                                            "maxWinners"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "snapshot": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "wallets": {
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "string"
+                                                }
+                                              },
+                                              "amount": {
+                                                "type": "string"
+                                              },
+                                              "priceUsd": {
+                                                "type": "string"
+                                              },
+                                              "valueUsd": {
+                                                "type": "string"
+                                              },
+                                              "at": {
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": [
+                                              "wallets",
+                                              "amount",
+                                              "priceUsd",
+                                              "valueUsd",
+                                              "at"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "mint",
+                                      "tiers",
+                                      "snapshot"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
                               }
                             },
                             "required": [
                               "eligible",
-                              "tier"
+                              "tier",
+                              "rule",
+                              "holding"
                             ],
                             "additionalProperties": false
                           },
@@ -8341,11 +8420,108 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "rule": {
+                          "type": "string",
+                          "enum": [
+                            "list",
+                            "holding"
+                          ]
+                        },
+                        "holding": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "mint": {
+                                  "type": "string"
+                                },
+                                "tiers": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "minHoldingUsd": {
+                                        "type": "string"
+                                      },
+                                      "rewardPerUser": {
+                                        "type": "string"
+                                      },
+                                      "maxWinners": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "minHoldingUsd",
+                                      "rewardPerUser",
+                                      "maxWinners"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "snapshot": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "wallets": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "amount": {
+                                          "type": "string"
+                                        },
+                                        "priceUsd": {
+                                          "type": "string"
+                                        },
+                                        "valueUsd": {
+                                          "type": "string"
+                                        },
+                                        "at": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "wallets",
+                                        "amount",
+                                        "priceUsd",
+                                        "valueUsd",
+                                        "at"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "mint",
+                                "tiers",
+                                "snapshot"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
                         "eligible",
-                        "tier"
+                        "tier",
+                        "rule",
+                        "holding"
                       ],
                       "additionalProperties": false
                     },
@@ -8476,10 +8652,992 @@
         }
       }
     },
+    "/campaigns/{id}/market": {
+      "get": {
+        "operationId": "campaignMarket",
+        "summary": "The campaign token's market card (price, 24h change, market cap, volume, top pool, 7-day prices), from CoinGecko",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "mint": {
+                      "type": "string"
+                    },
+                    "coinId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "symbol": {
+                      "type": "string"
+                    },
+                    "imageUrl": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "priceUsd": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "change24hPct": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "marketCapUsd": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "fdvUsd": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "volume24hUsd": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "topPool": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "address": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "dex": {
+                              "type": "string"
+                            },
+                            "liquidityUsd": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "address",
+                            "name",
+                            "dex",
+                            "liquidityUsd"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "sparkline7d": {
+                      "type": "array",
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "links": {
+                      "type": "object",
+                      "properties": {
+                        "homepage": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "twitter": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "coingecko": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "explorer": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "homepage",
+                        "twitter",
+                        "coingecko",
+                        "explorer"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "source": {
+                      "type": "string",
+                      "const": "coingecko"
+                    },
+                    "attributionUrl": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "mint",
+                    "coinId",
+                    "name",
+                    "symbol",
+                    "imageUrl",
+                    "priceUsd",
+                    "change24hPct",
+                    "marketCapUsd",
+                    "fdvUsd",
+                    "volume24hUsd",
+                    "topPool",
+                    "sparkline7d",
+                    "links",
+                    "source",
+                    "attributionUrl",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{id}/eligibility/check": {
+      "get": {
+        "operationId": "checkEligibility",
+        "summary": "Holding campaigns: the caller's token holding in their proven Solana wallets now, valued by CoinGecko, and the tier it gives",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "rule": {
+                      "type": "string",
+                      "const": "holding"
+                    },
+                    "mint": {
+                      "type": "string"
+                    },
+                    "snapshot": {
+                      "type": "object",
+                      "properties": {
+                        "wallets": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "amount": {
+                          "type": "string"
+                        },
+                        "priceUsd": {
+                          "type": "string"
+                        },
+                        "valueUsd": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "wallets",
+                        "amount",
+                        "priceUsd",
+                        "valueUsd",
+                        "at"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "tier": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "minHoldingUsd": {
+                              "type": "string"
+                            },
+                            "rewardPerUser": {
+                              "type": "string"
+                            },
+                            "maxWinners": {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "minHoldingUsd",
+                            "rewardPerUser",
+                            "maxWinners"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "joinedTier": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "source": {
+                      "type": "string",
+                      "const": "coingecko"
+                    },
+                    "attributionUrl": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "rule",
+                    "mint",
+                    "snapshot",
+                    "tier",
+                    "joinedTier",
+                    "source",
+                    "attributionUrl"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/market/trending": {
+      "get": {
+        "operationId": "marketTrending",
+        "summary": "Long-tail Solana tokens trending now (CoinGecko onchain trending and new pools, one per token)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "tokens": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "mint": {
+                            "type": "string"
+                          },
+                          "coinId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "symbol": {
+                            "type": "string"
+                          },
+                          "imageUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "priceUsd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "change24hPct": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "volume24hUsd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "liquidityUsd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "dex": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "poolAddress": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "mint",
+                          "coinId",
+                          "name",
+                          "symbol",
+                          "imageUrl",
+                          "priceUsd",
+                          "change24hPct",
+                          "volume24hUsd",
+                          "liquidityUsd",
+                          "dex",
+                          "poolAddress"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "source": {
+                      "type": "string",
+                      "const": "coingecko"
+                    },
+                    "attributionUrl": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tokens",
+                    "source",
+                    "attributionUrl",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/market/holders/{mint}": {
+      "get": {
+        "operationId": "adminMarketHolders",
+        "summary": "Top holders of a Solana token with their USD value (CoinGecko)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "mint": {
+                      "type": "string"
+                    },
+                    "holders": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "rank": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "address": {
+                            "type": "string"
+                          },
+                          "label": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "amount": {
+                            "type": "string"
+                          },
+                          "percentage": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "valueUsd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "rank",
+                          "address",
+                          "label",
+                          "amount",
+                          "percentage",
+                          "valueUsd"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "source": {
+                      "type": "string",
+                      "const": "coingecko"
+                    },
+                    "attributionUrl": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "mint",
+                    "holders",
+                    "source",
+                    "attributionUrl",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/campaigns/from-coingecko": {
+      "post": {
+        "operationId": "adminCampaignFromCoinGecko",
+        "summary": "Create a draft campaign prefilled from CoinGecko: content, key facts and questions computed from its data",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "coinId": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,99}$"
+                  },
+                  "mint": {
+                    "type": "string",
+                    "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "object",
+                      "properties": {
+                        "tr": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "en": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        }
+                      },
+                      "required": [
+                        "tr",
+                        "en"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "blurb": {
+                      "type": "object",
+                      "properties": {
+                        "tr": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        },
+                        "en": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 2000
+                        }
+                      },
+                      "required": [
+                        "tr",
+                        "en"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "sponsor": {
+                      "type": "string",
+                      "maxLength": 120
+                    },
+                    "isOnboarding": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "opensAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "closesAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "claimDeadline": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "penaltySeconds": {
+                      "default": 30,
+                      "type": "integer",
+                      "minimum": 5,
+                      "maximum": 600
+                    },
+                    "coverUrl": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "videoUrl": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "tokenAddress": {
+                      "type": "string",
+                      "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                    },
+                    "eligibility": {
+                      "default": "list",
+                      "type": "string",
+                      "enum": [
+                        "list",
+                        "holding"
+                      ]
+                    },
+                    "tiers": {
+                      "default": [],
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "rewardPerUser": {
+                            "type": "string",
+                            "pattern": "^\\d{1,18}(\\.\\d{1,6})?$"
+                          },
+                          "maxWinners": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 100000
+                          },
+                          "minHoldingUsd": {
+                            "type": "string",
+                            "pattern": "^\\d{1,18}(\\.\\d{1,6})?$"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "rewardPerUser",
+                          "maxWinners"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "content": {
+                      "default": [],
+                      "maxItems": 20,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "object",
+                            "properties": {
+                              "tr": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000
+                              },
+                              "en": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000
+                              }
+                            },
+                            "required": [
+                              "tr",
+                              "en"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "body": {
+                            "type": "object",
+                            "properties": {
+                              "tr": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000
+                              },
+                              "en": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000
+                              }
+                            },
+                            "required": [
+                              "tr",
+                              "en"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "imageUrl": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "videoUrl": {
+                            "type": "string",
+                            "format": "uri"
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "body"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "questions": {
+                      "default": [],
+                      "maxItems": 50,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "prompt": {
+                            "type": "object",
+                            "properties": {
+                              "tr": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000
+                              },
+                              "en": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2000
+                              }
+                            },
+                            "required": [
+                              "tr",
+                              "en"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "options": {
+                            "minItems": 2,
+                            "maxItems": 6,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "tr": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 2000
+                                },
+                                "en": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 2000
+                                }
+                              },
+                              "required": [
+                                "tr",
+                                "en"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "correctIndex": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "prompt",
+                          "options",
+                          "correctIndex"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "id": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "draft",
+                        "published",
+                        "closed"
+                      ]
+                    },
+                    "publishedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "eligibleCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "eligibleAccounts": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "isOnboarding",
+                    "penaltySeconds",
+                    "eligibility",
+                    "tiers",
+                    "content",
+                    "questions",
+                    "id",
+                    "status",
+                    "publishedAt",
+                    "eligibleCount",
+                    "eligibleAccounts"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/campaigns/{id}/join": {
       "post": {
         "operationId": "joinCampaign",
-        "summary": "Enter the lobby; refused with not_eligible when the frozen list does not include the caller",
+        "summary": "Enter the lobby; refused with not_eligible when the frozen list does not include the caller or the holding meets no tier",
         "security": [
           {
             "bearer": []
@@ -8627,11 +9785,108 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "rule": {
+                          "type": "string",
+                          "enum": [
+                            "list",
+                            "holding"
+                          ]
+                        },
+                        "holding": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "mint": {
+                                  "type": "string"
+                                },
+                                "tiers": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "minHoldingUsd": {
+                                        "type": "string"
+                                      },
+                                      "rewardPerUser": {
+                                        "type": "string"
+                                      },
+                                      "maxWinners": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": [
+                                      "name",
+                                      "minHoldingUsd",
+                                      "rewardPerUser",
+                                      "maxWinners"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "snapshot": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "wallets": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "amount": {
+                                          "type": "string"
+                                        },
+                                        "priceUsd": {
+                                          "type": "string"
+                                        },
+                                        "valueUsd": {
+                                          "type": "string"
+                                        },
+                                        "at": {
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "wallets",
+                                        "amount",
+                                        "priceUsd",
+                                        "valueUsd",
+                                        "at"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "mint",
+                                "tiers",
+                                "snapshot"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
                         "eligible",
-                        "tier"
+                        "tier",
+                        "rule",
+                        "holding"
                       ],
                       "additionalProperties": false
                     },
@@ -9425,7 +10680,15 @@
                   },
                   "tokenAddress": {
                     "type": "string",
-                    "pattern": "^0x[0-9a-fA-F]{40}$"
+                    "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                  },
+                  "eligibility": {
+                    "default": "list",
+                    "type": "string",
+                    "enum": [
+                      "list",
+                      "holding"
+                    ]
                   },
                   "tiers": {
                     "default": [],
@@ -9447,6 +10710,10 @@
                           "type": "integer",
                           "exclusiveMinimum": 0,
                           "maximum": 100000
+                        },
+                        "minHoldingUsd": {
+                          "type": "string",
+                          "pattern": "^\\d{1,18}(\\.\\d{1,6})?$"
                         }
                       },
                       "required": [
@@ -9591,6 +10858,7 @@
                   "title",
                   "isOnboarding",
                   "penaltySeconds",
+                  "eligibility",
                   "tiers",
                   "content",
                   "questions"
@@ -9688,7 +10956,15 @@
                     },
                     "tokenAddress": {
                       "type": "string",
-                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                      "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                    },
+                    "eligibility": {
+                      "default": "list",
+                      "type": "string",
+                      "enum": [
+                        "list",
+                        "holding"
+                      ]
                     },
                     "tiers": {
                       "default": [],
@@ -9710,6 +10986,10 @@
                             "type": "integer",
                             "exclusiveMinimum": 0,
                             "maximum": 100000
+                          },
+                          "minHoldingUsd": {
+                            "type": "string",
+                            "pattern": "^\\d{1,18}(\\.\\d{1,6})?$"
                           }
                         },
                         "required": [
@@ -9890,6 +11170,7 @@
                     "title",
                     "isOnboarding",
                     "penaltySeconds",
+                    "eligibility",
                     "tiers",
                     "content",
                     "questions",
@@ -10026,7 +11307,15 @@
                     },
                     "tokenAddress": {
                       "type": "string",
-                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                      "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                    },
+                    "eligibility": {
+                      "default": "list",
+                      "type": "string",
+                      "enum": [
+                        "list",
+                        "holding"
+                      ]
                     },
                     "tiers": {
                       "default": [],
@@ -10048,6 +11337,10 @@
                             "type": "integer",
                             "exclusiveMinimum": 0,
                             "maximum": 100000
+                          },
+                          "minHoldingUsd": {
+                            "type": "string",
+                            "pattern": "^\\d{1,18}(\\.\\d{1,6})?$"
                           }
                         },
                         "required": [
@@ -10228,6 +11521,7 @@
                     "title",
                     "isOnboarding",
                     "penaltySeconds",
+                    "eligibility",
                     "tiers",
                     "content",
                     "questions",
@@ -10316,7 +11610,7 @@
                           "properties": {
                             "address": {
                               "type": "string",
-                              "pattern": "^0x[0-9a-fA-F]{40}$"
+                              "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
                             },
                             "tierPosition": {
                               "type": "integer",
@@ -10430,7 +11724,15 @@
                     },
                     "tokenAddress": {
                       "type": "string",
-                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                      "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                    },
+                    "eligibility": {
+                      "default": "list",
+                      "type": "string",
+                      "enum": [
+                        "list",
+                        "holding"
+                      ]
                     },
                     "tiers": {
                       "default": [],
@@ -10452,6 +11754,10 @@
                             "type": "integer",
                             "exclusiveMinimum": 0,
                             "maximum": 100000
+                          },
+                          "minHoldingUsd": {
+                            "type": "string",
+                            "pattern": "^\\d{1,18}(\\.\\d{1,6})?$"
                           }
                         },
                         "required": [
@@ -10632,6 +11938,7 @@
                     "title",
                     "isOnboarding",
                     "penaltySeconds",
+                    "eligibility",
                     "tiers",
                     "content",
                     "questions",
@@ -10770,7 +12077,15 @@
                     },
                     "tokenAddress": {
                       "type": "string",
-                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                      "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                    },
+                    "eligibility": {
+                      "default": "list",
+                      "type": "string",
+                      "enum": [
+                        "list",
+                        "holding"
+                      ]
                     },
                     "tiers": {
                       "default": [],
@@ -10792,6 +12107,10 @@
                             "type": "integer",
                             "exclusiveMinimum": 0,
                             "maximum": 100000
+                          },
+                          "minHoldingUsd": {
+                            "type": "string",
+                            "pattern": "^\\d{1,18}(\\.\\d{1,6})?$"
                           }
                         },
                         "required": [
@@ -10972,6 +12291,7 @@
                     "title",
                     "isOnboarding",
                     "penaltySeconds",
+                    "eligibility",
                     "tiers",
                     "content",
                     "questions",
@@ -11110,7 +12430,15 @@
                     },
                     "tokenAddress": {
                       "type": "string",
-                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                      "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
+                    },
+                    "eligibility": {
+                      "default": "list",
+                      "type": "string",
+                      "enum": [
+                        "list",
+                        "holding"
+                      ]
                     },
                     "tiers": {
                       "default": [],
@@ -11132,6 +12460,10 @@
                             "type": "integer",
                             "exclusiveMinimum": 0,
                             "maximum": 100000
+                          },
+                          "minHoldingUsd": {
+                            "type": "string",
+                            "pattern": "^\\d{1,18}(\\.\\d{1,6})?$"
                           }
                         },
                         "required": [
@@ -11312,6 +12644,7 @@
                     "title",
                     "isOnboarding",
                     "penaltySeconds",
+                    "eligibility",
                     "tiers",
                     "content",
                     "questions",

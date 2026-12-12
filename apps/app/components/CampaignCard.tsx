@@ -9,10 +9,12 @@ import { Icon } from "./icons";
 /** One campaign in the list. The state it is in decides what it counts down to: the quiz opening, or the quiz closing. */
 export function CampaignCard({ summary, hasTask = false }: { summary: CampaignSummary; hasTask?: boolean }) {
   const { t, lang } = useApp();
-  const live = useLive(summary.phase === "open" && summary.eligibility.eligible && !summary.isOnboarding ? summary.id : null, 8_000);
+  // a holding campaign is open to anyone who holds enough: it is never shown as locked before they try
+  const byHolding = summary.eligibility.rule === "holding";
+  const live = useLive(summary.phase === "open" && (summary.eligibility.eligible || byHolding) && !summary.isOnboarding ? summary.id : null, 8_000);
   const c = toCampaign(summary, live.data, lang);
   const sec = useCountdown(c.endsInSec ?? c.startsInSec ?? 0, c.status !== "ended");
-  const locked = !c.eligible && c.status !== "ended";
+  const locked = !c.eligible && !(byHolding && !summary.joined) && c.status !== "ended";
   const won = c.result === "won";
   const missed = c.result === "missed";
   const last = c.status === "active" && c.slotsTotal > 0 && c.slotsLeft === 1;

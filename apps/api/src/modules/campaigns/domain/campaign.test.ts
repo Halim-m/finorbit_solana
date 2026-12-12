@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { phaseOf, publishProblems, type Campaign } from './campaign.js';
+import { holdingTier, phaseOf, publishProblems, type Campaign, type Tier } from './campaign.js';
 
 const text = { tr: 'a', en: 'a' };
 const base: Campaign = {
   id: 1, title: text, blurb: null, sponsor: null, isOnboarding: false, status: 'draft',
   opensAt: new Date('2026-12-01T10:00:00Z'), closesAt: new Date('2026-12-01T11:00:00Z'),
   claimDeadline: new Date('2026-12-31T00:00:00Z'), publishedAt: null, penaltySeconds: 30,
-  coverUrl: null, videoUrl: null, tokenAddress: '0x55d398326f99059ff775485246999027b3197955',
-  tiers: [{ id: 1, position: 0, name: 'Gold', rewardPerUser: '10', maxWinners: 5 }],
+  coverUrl: null, videoUrl: null, tokenAddress: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', eligibility: 'list',
+  tiers: [{ id: 1, position: 0, name: 'Gold', rewardPerUser: '10', maxWinners: 5, minHoldingUsd: null }],
   questions: [{ id: 1, position: 0, prompt: text, options: [text, text], correctIndex: 1 }],
   content: [],
 };
@@ -55,5 +55,27 @@ describe('phaseOf', () => {
   it('treats a closed campaign as closed and the intro as always open', () => {
     expect(phaseOf({ ...live, status: 'closed' }, new Date('2026-12-01T10:30:00Z'))).toBe('closed');
     expect(phaseOf({ ...live, isOnboarding: true }, new Date('2030-01-01T00:00:00Z'))).toBe('open');
+  });
+});
+
+describe('holding campaigns', () => {
+  const tiers: Tier[] = [
+    { id: 1, position: 0, name: 'Whale', rewardPerUser: '20', maxWinners: 5, minHoldingUsd: '1000' },
+    { id: 2, position: 1, name: 'Holder', rewardPerUser: '5', maxWinners: 50, minHoldingUsd: '10' },
+  ];
+  const holding: Campaign = { ...base, eligibility: 'holding', tiers };
+
+  it('publishes without a list, but only when every tier has its minimum', () => {
+    expect(publishProblems(holding, 0, now, 0)).toEqual([]);
+    expect(publishProblems({ ...holding, tiers: [{ ...tiers[0]!, minHoldingUsd: null }] }, 0, now, 0)).toEqual(['holding_minimum_missing']);
+  });
+
+  it('gives the tier with the highest minimum the holding meets, exactly at the boundary too', () => {
+    expect(holdingTier(tiers, '9.999999')).toBeNull();
+    expect(holdingTier(tiers, '10')?.name).toBe('Holder');
+    expect(holdingTier(tiers, '999.99')?.name).toBe('Holder');
+    expect(holdingTier(tiers, '1000.000001')?.name).toBe('Whale');
+    // order in the list does not matter
+    expect(holdingTier([...tiers].reverse(), '5000')?.name).toBe('Whale');
   });
 });

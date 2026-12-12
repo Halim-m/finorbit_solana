@@ -4,13 +4,16 @@ import {
   type AnswerResult,
   type CampaignListResponse,
   type CampaignSummary,
+  type EligibilityCheck,
   type LiveView,
   type QuestionView,
   type ResultView,
+  type TokenMarket,
 } from '@finscope/contracts';
 import { RateLimit } from '../../../shared/http/rate-limit.guard.js';
 import { ZodPipe } from '../../../shared/http/zod.pipe.js';
 import { AuthGuard, CurrentUser, type AuthUser } from '../../identity/index.js';
+import { CampaignMarket } from '../application/campaign-market.js';
 import { GetCampaign } from '../application/get-campaign.js';
 import { GetLive } from '../application/get-live.js';
 import { GetQuestion } from '../application/get-question.js';
@@ -21,6 +24,8 @@ import { SubmitAnswer } from '../application/submit-answer.js';
 // limited per account, never per address: mobile carriers put many people behind one
 // the hottest path: counted per replica, so playing never waits on an extra database round trip
 const QUIZ_LIMIT = { bucket: 'quiz', limit: 120, windowSeconds: 60, by: 'user', scope: 'local' } as const;
+// each check reads the chain and a price: a person asking now and then is plenty
+const HOLDING_LIMIT = { bucket: 'holding-check', limit: 10, windowSeconds: 60, by: 'user' } as const;
 
 @Controller('campaigns')
 @UseGuards(AuthGuard)
@@ -32,6 +37,7 @@ export class QuizController {
     private readonly getQuestion: GetQuestion,
     private readonly submit: SubmitAnswer,
     private readonly live: GetLive,
+    private readonly market: CampaignMarket,
   ) {}
 
   @Get()
@@ -43,6 +49,18 @@ export class QuizController {
   @RateLimit(QUIZ_LIMIT)
   one(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number): Promise<CampaignSummary> {
     return this.getCampaign.execute(user.id, user.onboarded, id);
+  }
+
+  @Get(':id/market')
+  @RateLimit(QUIZ_LIMIT)
+  marketCard(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number): Promise<TokenMarket> {
+    return this.market.card(user.onboarded, id);
+  }
+
+  @Get(':id/eligibility/check')
+  @RateLimit(HOLDING_LIMIT)
+  checkEligibility(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number): Promise<EligibilityCheck> {
+    return this.market.check(user.id, user.onboarded, id);
   }
 
   @Post(':id/join')

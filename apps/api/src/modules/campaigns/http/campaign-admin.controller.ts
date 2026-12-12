@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Put, UseGua
 import {
   CampaignInput,
   EligibilityInput,
+  FromCoinGeckoBody,
   type AdminCampaign,
 } from '@finscope/contracts';
 import { ZodPipe } from '../../../shared/http/zod.pipe.js';
@@ -21,6 +22,12 @@ export class CampaignAdminController {
   @Get(':id')
   get(@Param('id', ParseIntPipe) id: number): Promise<AdminCampaign> {
     return this.admin.get(id);
+  }
+
+  @Post('from-coingecko')
+  @HttpCode(200)
+  fromCoinGecko(@Body(new ZodPipe(FromCoinGeckoBody)) body: FromCoinGeckoBody): Promise<AdminCampaign> {
+    return this.admin.fromCoinGecko(body);
   }
 
   // id 0 creates a draft; any other id replaces that draft

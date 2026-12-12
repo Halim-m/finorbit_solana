@@ -22,6 +22,7 @@ const toParticipation = (row: typeof participations.$inferSelect): Participation
   outcome: row.outcome as Outcome | null,
   slotNo: row.slotNo,
   flags: row.flags,
+  holding: row.holding ?? null,
 });
 
 @Injectable()
@@ -32,8 +33,8 @@ export class DrizzleParticipationRepository implements ParticipationRepository {
     return this.context.current();
   }
 
-  async create(input: Pick<Participation, 'campaignId' | 'userId' | 'tierId' | 'questionOrder' | 'optionOrders'>) {
-    await this.db.insert(participations).values(input).onConflictDoNothing({ target: [participations.campaignId, participations.userId] });
+  async create(input: Pick<Participation, 'campaignId' | 'userId' | 'tierId' | 'questionOrder' | 'optionOrders'> & Partial<Pick<Participation, 'holding'>>) {
+    await this.db.insert(participations).values({ ...input, holding: input.holding ?? null }).onConflictDoNothing({ target: [participations.campaignId, participations.userId] });
     return (await this.find(input.campaignId, input.userId))!;
   }
 
@@ -54,9 +55,10 @@ export class DrizzleParticipationRepository implements ParticipationRepository {
   }
 
   async listForUser(userId: number) {
-    const rows = await this.db.select({ campaignId: participations.campaignId, outcome: participations.outcome })
-      .from(participations).where(eq(participations.userId, userId));
-    return rows.map((r) => ({ campaignId: r.campaignId, outcome: r.outcome as Outcome | null }));
+    const rows = await this.db.select({
+      campaignId: participations.campaignId, outcome: participations.outcome, tierId: participations.tierId, holding: participations.holding,
+    }).from(participations).where(eq(participations.userId, userId));
+    return rows.map((r) => ({ campaignId: r.campaignId, outcome: r.outcome as Outcome | null, tierId: r.tierId, holding: r.holding ?? null }));
   }
 
   async findAnswer(participationId: number, idemKey: string) {

@@ -4,6 +4,8 @@ export interface Localized {
 }
 
 export type CampaignStatus = 'draft' | 'published' | 'closed';
+/** list: who may play was frozen at publish. holding: whoever holds enough of the token when they join. */
+export type EligibilityRule = 'list' | 'holding';
 export type Phase = 'upcoming' | 'open' | 'closed';
 
 export interface Tier {
@@ -12,6 +14,8 @@ export interface Tier {
   name: string;
   rewardPerUser: string;
   maxWinners: number;
+  /** Holding campaigns: the USD value of the token needed for this tier (decimal string). */
+  minHoldingUsd: string | null;
 }
 
 export interface Question {
@@ -44,6 +48,7 @@ export interface Campaign {
   coverUrl: string | null;
   videoUrl: string | null;
   tokenAddress: string | null;
+  eligibility: EligibilityRule;
   tiers: Tier[];
   questions: Question[];
   content: ContentSection[];
@@ -86,7 +91,37 @@ export function publishProblems(campaign: Campaign, eligibleCount: number, now: 
     problems.push('claim_deadline_before_close');
   }
   if (!campaign.tokenAddress) problems.push('token_missing');
+  if (campaign.eligibility === 'holding') {
+    // nobody is listed: the holding decides at join, so every tier needs its minimum
+    if (campaign.tiers.some((t) => t.minHoldingUsd === null)) problems.push('holding_minimum_missing');
+    return problems;
+  }
   if (eligibleCount === 0) problems.push('no_eligible_wallets');
   else if (eligibleAccounts === 0) problems.push('no_eligible_accounts');
   return problems;
+}
+
+const USD_DECIMALS = 6;
+
+/** "12.5" → 12500000 (micro-dollars), exact. */
+export function usdMicros(amount: string): bigint {
+  const [whole = '0', fraction = ''] = amount.trim().split('.');
+  if (!/^\d+$/.test(whole) || !/^\d*$/.test(fraction)) throw new Error(`not an amount: ${amount}`);
+  return BigInt(whole) * 10n ** BigInt(USD_DECIMALS) + BigInt(fraction.padEnd(USD_DECIMALS, '0').slice(0, USD_DECIMALS) || '0');
+}
+
+/**
+ * The tier a holding worth `valueUsd` qualifies for: the one with the highest minimum it meets (the lower position
+ * on a tie); null when it meets none.
+ */
+export function holdingTier(tiers: Tier[], valueUsd: string): Tier | null {
+  const value = usdMicros(valueUsd);
+  let best: Tier | null = null;
+  for (const tier of tiers) {
+    if (tier.minHoldingUsd === null) continue;
+    const min = usdMicros(tier.minHoldingUsd);
+    if (value < min) continue;
+    if (!best || min > usdMicros(best.minHoldingUsd!) || (min === usdMicros(best.minHoldingUsd!) && tier.position < best.position)) best = tier;
+  }
+  return best;
 }

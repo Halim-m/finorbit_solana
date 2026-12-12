@@ -36,6 +36,9 @@ const EnvSchema = z
   // Solana: the cluster everything runs on (rewards, sign-in, balances) and an RPC for it. devnet for the hackathon.
   SOLANA_CLUSTER: z.enum(['mainnet-beta', 'devnet', 'testnet']).default('devnet'),
   SOLANA_RPC_URL: z.string().url().default('https://api.devnet.solana.com'),
+  // Solana mainnet RPC for reading real token balances (holding eligibility, hold-token tasks): the tokens and their
+  // CoinGecko prices live on mainnet, whatever cluster rewards run on
+  SOLANA_DATA_RPC_URL: z.string().url().default('https://api.mainnet-beta.solana.com'),
   // the SPL mint rewards are paid in; unset = Circle's USDC for SOLANA_CLUSTER
   REWARD_MINT: unsetIfEmpty(z.string().min(32).max(44)),
   // the treasury that pays claims, as the JSON byte array `solana-keygen` writes (or base58). It only co-signs

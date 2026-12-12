@@ -1,6 +1,18 @@
 export type Lang = "tr" | "en";
 
 const D = {
+  // CoinGecko market data and holding-based eligibility
+  market: ["Piyasa", "Market"], price: ["Fiyat", "Price"], change24h: ["24 saat", "24h"], marketCap: ["Piyasa değeri", "Market cap"], fdv: ["FDV", "FDV"],
+  volume24h: ["24 saat hacim", "24h volume"], liquidity: ["Likidite", "Liquidity"], days7: ["7 gün", "7 days"],
+  cgAttribution: ["Veriler CoinGecko’dan", "Data provided by CoinGecko"], marketUnavailable: ["Piyasa verisi şu an alınamıyor; biraz sonra tekrar dene.", "Market data is unavailable right now; try again shortly."],
+  holdRequirement: ["Katılım şartı", "Who can join"], holdLine: ["En az {min} değerinde {sym} tut", "Hold at least {min} of {sym}"],
+  holdTierRow: ["{min}+ → ödül ${reward}", "{min}+ → ${reward} reward"], checkHoldings: ["Elimdekini kontrol et", "Check my holdings"],
+  holdValue: ["Cüzdanlarındaki değer", "Value in your wallets"], holdQualifies: ["{tier} seviyesine uygunsun", "You qualify for {tier}"],
+  holdNotEnough: ["Şu an en düşük seviyeye yetmiyor.", "Not enough for the lowest tier right now."], holdJoinedWith: ["{tier} seviyesiyle katıldın", "You joined as {tier}"],
+  holdNote: ["Seviyen, katıldığın anda Solana cüzdanlarındaki token değerine göre belirlenir; fiyat CoinGecko’dan.", "Your tier is set by the token value in your Solana wallets when you join; price from CoinGecko."],
+  holdLocked: ["Cüzdanlarındaki token değeri en düşük seviyenin altında.", "The token value in your wallets is below the lowest tier."],
+  solanaWalletRequired: ["Önce bir Solana cüzdanı bağla.", "Link a Solana wallet first."],
+  trendingTitle: ["Solana’da öne çıkanlar", "Trending on Solana"], trendingSub: ["CoinGecko zincir üstü verisi: şu an işlem gören küçük projeler.", "CoinGecko onchain data: smaller tokens trading right now."],
   appName: ["Finorbit", "Finorbit"],
   campaigns: ["Kampanyalar", "Campaigns"], leaderboard: ["Liderlik", "Leaderboard"], wallet: ["Cüzdan", "Wallet"],
   account: ["Hesap", "Account"], signOut: ["Çıkış yap", "Sign out"], signOutAll: ["Tüm cihazlardan çık", "Sign out everywhere"],

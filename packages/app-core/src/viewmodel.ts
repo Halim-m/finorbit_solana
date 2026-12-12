@@ -11,7 +11,8 @@ const GLYPHS = ["◆", "●", "▲", "■", "✦", "⬢"];
  * down on the phone's own clock, so a wrong device clock cannot open or close anything early.
  */
 export function toCampaign(summary: CampaignSummary, live: LiveView | undefined, lang: Lang): Campaign {
-  const tier = summary.eligibility.tier;
+  // a holding campaign before joining shows its entry tier: what holding the minimum earns
+  const tier = summary.eligibility.tier ?? summary.eligibility.holding?.tiers[0] ?? null;
   const total = tier?.maxWinners ?? 0;
   const filled = live?.tiers.find((t) => t.name === tier?.name)?.filled ?? 0;
   const status: Campaign["status"] =

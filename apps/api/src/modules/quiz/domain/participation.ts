@@ -1,5 +1,14 @@
 export type Outcome = 'won' | 'full' | 'done' | 'disqualified';
 
+/** Holding campaigns: what the person held when they joined, the audit trail of the tier they got. */
+export interface HoldingSnapshot {
+  wallets: string[];
+  amount: string;
+  priceUsd: string;
+  valueUsd: string;
+  at: string;
+}
+
 export interface Participation {
   id: number;
   campaignId: number;
@@ -17,6 +26,7 @@ export interface Participation {
   outcome: Outcome | null;
   slotNo: number | null;
   flags: string[];
+  holding: HoldingSnapshot | null;
 }
 
 /** Answers faster than this are not humans reading; they are flagged, not blocked. */

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { BoardList, BoardRows, CampaignListResponse, ExchangeList, CampaignSummary, EarningsResponse, LeaderboardResponse, LiveView, NotificationList, ProfileSummaryResponse, SocialState, StepsView, SupportList, TaskList, WalletList } from "@finscope/contracts";
+import { BoardList, TokenMarket, TrendingResponse, BoardRows, CampaignListResponse, ExchangeList, CampaignSummary, EarningsResponse, LeaderboardResponse, LiveView, NotificationList, ProfileSummaryResponse, SocialState, StepsView, SupportList, TaskList, WalletList } from "@finscope/contracts";
 import { useSession } from "./session";
 
 export function useCampaigns() {
@@ -18,6 +18,30 @@ export function useCampaign(id: number | null) {
     queryKey: ["campaign", id],
     enabled: status === "signedIn" && id !== null,
     queryFn: () => client.request("GET", `/campaigns/${id}`, { schema: CampaignSummary }),
+  });
+}
+
+/** The campaign token's market card (CoinGecko, cached on the server for a minute). */
+export function useCampaignMarket(id: number | null) {
+  const { client, status } = useSession();
+  return useQuery({
+    queryKey: ["campaign-market", id],
+    enabled: status === "signedIn" && id !== null,
+    queryFn: () => client.request("GET", `/campaigns/${id}/market`, { schema: TokenMarket }),
+    refetchInterval: 60_000,
+    retry: false,
+  });
+}
+
+/** Long-tail Solana tokens trending now (CoinGecko onchain data). */
+export function useTrending() {
+  const { client, status } = useSession();
+  return useQuery({
+    queryKey: ["market-trending"],
+    enabled: status === "signedIn",
+    queryFn: () => client.request("GET", "/market/trending", { schema: TrendingResponse }),
+    refetchInterval: 120_000,
+    retry: false,
   });
 }
 

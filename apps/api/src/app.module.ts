@@ -9,6 +9,7 @@ import { HealthModule } from './modules/health/index.js';
 import { IdentityModule } from './modules/identity/index.js';
 import { InsightsModule } from './modules/insights/index.js';
 import { LeaderboardsModule } from './modules/leaderboards/index.js';
+import { MarketModule } from './modules/market/index.js';
 import { NotificationsModule } from './modules/notifications/index.js';
 import { SocialModule } from './modules/social/index.js';
 import { SupportModule } from './modules/support/index.js';
@@ -53,6 +54,7 @@ export class AppModule {
         HealthModule,
         IdentityModule,
         WalletsModule,
+        MarketModule,
         CampaignsModule,
         QuizModule,
         RewardsModule,

@@ -3,16 +3,18 @@ import type { CampaignSummary } from '@finscope/contracts';
 import { CLOCK, type Clock } from '../../../shared/kernel/clock.js';
 import { DomainError } from '../../../shared/kernel/domain-error.js';
 import { CampaignCatalog, phaseOf } from '../../campaigns/index.js';
-import { permutation } from '../domain/participation.js';
+import { permutation, type HoldingSnapshot } from '../domain/participation.js';
 import { PARTICIPATION_REPOSITORY, type ParticipationRepository } from '../ports/participation-repository.js';
 import { RANDOMNESS, type Randomness } from '../ports/collaborators.js';
 import { CampaignViews } from './campaign-views.js';
+import { HoldingEligibility } from './holding-eligibility.js';
 
 @Injectable()
 export class JoinCampaign {
   constructor(
     private readonly catalog: CampaignCatalog,
     private readonly views: CampaignViews,
+    private readonly holding: HoldingEligibility,
     @Inject(PARTICIPATION_REPOSITORY) private readonly participations: ParticipationRepository,
     @Inject(RANDOMNESS) private readonly random: Randomness,
     @Inject(CLOCK) private readonly clock: Clock,
@@ -28,7 +30,16 @@ export class JoinCampaign {
     if (phaseOf(campaign, this.clock.now()) === 'closed') throw new DomainError('conflict', 'campaign_closed');
 
     let tierId: number | null = null;
-    if (!campaign.isOnboarding) {
+    let holding: HoldingSnapshot | null = null;
+    if (!campaign.isOnboarding && campaign.eligibility === 'holding') {
+      // joined already: the tier was settled by the holding at that moment and a new reading never changes it
+      const existing = await this.participations.find(campaignId, userId);
+      if (existing) return this.views.summary(campaign, { userId, participation: existing }, { withContent: true });
+      const { snapshot, tier } = await this.holding.evaluate(userId, campaign);
+      if (!tier) throw new DomainError('forbidden', 'not_eligible', { valueUsd: snapshot.valueUsd });
+      tierId = tier.id;
+      holding = snapshot;
+    } else if (!campaign.isOnboarding) {
       // the account must have been frozen in at publish; which wallets it holds today does not matter
       const tier = await this.catalog.eligibleTier(campaignId, userId);
       if (!tier) throw new DomainError('forbidden', 'not_eligible');
@@ -42,6 +53,7 @@ export class JoinCampaign {
       tierId,
       questionOrder: order.map((q) => q.id),
       optionOrders: Object.fromEntries(order.map((q) => [String(q.id), permutation(q.options.length, this.random)])),
+      holding,
     });
     return this.views.summary(campaign, { userId, participation }, { withContent: true });
   }

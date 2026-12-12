@@ -20,13 +20,13 @@ export interface CampaignRepository {
   countEligibility(campaignId: number): Promise<number>;
   /** Accounts named directly (not through a wallet). */
   namedAccounts(campaignId: number): Promise<number[]>;
-  /** Wallets on the list (lowercase). */
+  /** Wallets on the list (base58, as given). */
   eligibleAddresses(campaignId: number): Promise<string[]>;
   /** Accounts frozen in at publish. */
   countEligibleAccounts(campaignId: number): Promise<number>;
   /** The tier this account was frozen into at publish; null when it is not on the list. */
   findEligibleTier(campaignId: number, userId: number): Promise<Tier | null>;
-  /** Locks the campaign and freezes who may play: `owners` maps each listed wallet (lowercase) to the account proving it now. */
+  /** Locks the campaign and freezes who may play: `owners` maps each listed wallet to the account proving it now. */
   /** Opens the draft. A new intro replaces the live one, which is closed: returns the ids it closed. */
   publish(campaignId: number, at: Date, owners: Map<string, number>): Promise<number[]>;
   /** Merging accounts: the old account's places become the keeper's. */

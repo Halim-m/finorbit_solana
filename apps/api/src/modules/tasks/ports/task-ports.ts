@@ -4,7 +4,6 @@ export interface TaskRow {
   id: number;
   campaignId: number;
   tokenAddress: string;
-  chainId: number;
   minAmount: string;
   holdDays: number;
   bonus: string;
@@ -44,8 +43,9 @@ export interface TaskRepository {
   moveAccount(fromUserId: number, intoUserId: number): Promise<void>;
 }
 
+/** SPL token balances on Solana mainnet. */
 export interface BalanceReader {
-  balanceOf(chainId: number, token: string, owner: string): Promise<{ amount: bigint; decimals: number }>;
+  balanceOf(mint: string, owner: string): Promise<{ amount: bigint; decimals: number }>;
 }
 
 export const TASK_REPOSITORY = Symbol('TaskRepository');

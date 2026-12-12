@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Busy } from "@/components/Busy";
 import { CampaignCard } from "@/components/CampaignCard";
+import { TrendingStrip } from "@/components/Market";
 import { Shell } from "@/components/Shell";
 import { ConnectPrompt } from "@/components/SocialLinks";
 import { useApp } from "@/lib/app-context";
@@ -51,6 +52,7 @@ export default function Campaigns() {
             <div className="card flat stat"><div className="lbl">{t("activeCampaigns")}</div><div className="mono v">{activeCount}</div></div>
           </div>
         )}
+        {tab === "open" && <TrendingStrip />}
         {q.isError && <div className="err" role="alert">{t("offline")} <button className="btn sm" onClick={() => q.refetch()}>{t("tryAgain")}</button></div>}
         {q.isLoading && (
           <>

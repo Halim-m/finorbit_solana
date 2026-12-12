@@ -8,12 +8,12 @@ import { campaignTasks, taskProgress } from './tasks.schema.js';
 
 const rows = <T>(r: { rows: unknown[] }) => r.rows as T[];
 const toRow = (t: typeof campaignTasks.$inferSelect): TaskRow => ({
-  id: t.id, campaignId: t.campaignId, tokenAddress: t.tokenAddress, chainId: t.chainId, minAmount: t.minAmount, holdDays: t.holdDays,
+  id: t.id, campaignId: t.campaignId, tokenAddress: t.tokenAddress, minAmount: t.minAmount, holdDays: t.holdDays,
   bonus: t.bonus, title: t.title, enabled: t.enabled,
 });
 const trim = (n: string) => (n.includes('.') ? n.replace(/0+$/, '').replace(/\.$/, '') : n);
 const values = (campaignId: number, i: TaskInput) => ({
-  campaignId, title: i.title, body: i.body, tokenAddress: i.tokenAddress.toLowerCase(), chainId: i.chainId, minAmount: i.minAmount,
+  campaignId, title: i.title, body: i.body, tokenAddress: i.tokenAddress.trim(), minAmount: i.minAmount,
   holdDays: i.holdDays, bonus: i.bonus, enabled: i.enabled,
 });
 
@@ -32,7 +32,7 @@ export class DrizzleTaskRepository implements TaskRepository {
       where t.campaign_id = ${campaignId} group by t.id order by t.id`);
     return rows<Record<string, unknown>>(result).map((r) => ({
       id: Number(r.id), campaignId: Number(r.campaign_id), title: r.title as AdminTask['title'], body: r.body as AdminTask['body'],
-      tokenAddress: r.token_address as string, chainId: r.chain_id as number, minAmount: trim(r.min_amount as string), holdDays: r.hold_days as number,
+      tokenAddress: r.token_address as string, minAmount: trim(r.min_amount as string), holdDays: r.hold_days as number,
       bonus: trim(r.bonus as string), enabled: r.enabled as boolean, holding: r.holding as number, completed: r.completed as number, broken: r.broken as number,
     }));
   }
@@ -53,7 +53,7 @@ export class DrizzleTaskRepository implements TaskRepository {
 
   private view(t: typeof campaignTasks.$inferSelect) {
     return {
-      id: t.id, campaignId: t.campaignId, title: t.title, body: t.body, tokenAddress: t.tokenAddress, chainId: t.chainId,
+      id: t.id, campaignId: t.campaignId, title: t.title, body: t.body, tokenAddress: t.tokenAddress,
       minAmount: trim(t.minAmount), holdDays: t.holdDays, bonus: trim(t.bonus), enabled: t.enabled,
     };
   }
@@ -128,14 +128,14 @@ export class DrizzleTaskRepository implements TaskRepository {
   async holding(limit: number) {
     const result = await this.db.execute(sql`
       select p.task_id::int as task_id, p.user_id::int as user_id, p.status, p.address, p.started_at, p.last_checked_at,
-             t.id::int as id, t.campaign_id::int as campaign_id, t.token_address, t.chain_id, t.min_amount, t.hold_days, t.bonus, t.title, t.enabled
+             t.id::int as id, t.campaign_id::int as campaign_id, t.token_address, t.min_amount, t.hold_days, t.bonus, t.title, t.enabled
       from core.task_progress p join core.campaign_tasks t on t.id = p.task_id
       where p.status = 'holding' order by p.last_checked_at nulls first limit ${limit}`);
     return rows<Record<string, unknown>>(result).map((r) => ({
       taskId: r.task_id as number, userId: r.user_id as number, status: 'holding' as const, address: r.address as string,
       startedAt: new Date(r.started_at as string), lastCheckedAt: r.last_checked_at ? new Date(r.last_checked_at as string) : null,
       task: {
-        id: r.id as number, campaignId: r.campaign_id as number, tokenAddress: r.token_address as string, chainId: r.chain_id as number,
+        id: r.id as number, campaignId: r.campaign_id as number, tokenAddress: r.token_address as string,
         minAmount: r.min_amount as string, holdDays: r.hold_days as number, bonus: r.bonus as string, title: r.title as TaskRow['title'], enabled: r.enabled as boolean,
       },
     }));

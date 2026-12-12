@@ -20,12 +20,14 @@ import {
   CampaignInput,
   CampaignListResponse,
   CampaignSummary,
+  EligibilityCheck,
   EligibilityInput,
   LiveView,
   QuestionView,
   ResultView,
 } from './campaigns.js';
 import { HealthResponse } from './health.js';
+import { FromCoinGeckoBody, HolderList, TokenMarket, TrendingResponse } from './market.js';
 import { MergeBody } from './accounts.js';
 import { ConnectExchangeBody, ExchangeList, ExchangeStatsList, ExchangeTradeDays, ExchangeView } from './exchanges.js';
 import { RequirementAdmin, RequirementAdminList, RequirementInput, SocialState, StepsView, TelegramConfirmBody, TelegramStartResponse, XCallbackQuery, XStartBody, XStartResponse } from './social.js';
@@ -581,10 +583,46 @@ export const routes = {
     auth: true,
     responses: { 200: CampaignSummary },
   },
+  campaignMarket: {
+    method: 'get',
+    path: '/campaigns/{id}/market',
+    summary: 'The campaign token\'s market card (price, 24h change, market cap, volume, top pool, 7-day prices), from CoinGecko',
+    auth: true,
+    responses: { 200: TokenMarket },
+  },
+  checkEligibility: {
+    method: 'get',
+    path: '/campaigns/{id}/eligibility/check',
+    summary: 'Holding campaigns: the caller\'s token holding in their proven Solana wallets now, valued by CoinGecko, and the tier it gives',
+    auth: true,
+    responses: { 200: EligibilityCheck },
+  },
+  marketTrending: {
+    method: 'get',
+    path: '/market/trending',
+    summary: 'Long-tail Solana tokens trending now (CoinGecko onchain trending and new pools, one per token)',
+    auth: true,
+    responses: { 200: TrendingResponse },
+  },
+  adminMarketHolders: {
+    method: 'get',
+    path: '/admin/market/holders/{mint}',
+    summary: 'Top holders of a Solana token with their USD value (CoinGecko)',
+    auth: true,
+    responses: { 200: HolderList },
+  },
+  adminCampaignFromCoinGecko: {
+    method: 'post',
+    path: '/admin/campaigns/from-coingecko',
+    summary: 'Create a draft campaign prefilled from CoinGecko: content, key facts and questions computed from its data',
+    auth: true,
+    body: FromCoinGeckoBody,
+    responses: { 200: AdminCampaign },
+  },
   joinCampaign: {
     method: 'post',
     path: '/campaigns/{id}/join',
-    summary: 'Enter the lobby; refused with not_eligible when the frozen list does not include the caller',
+    summary: 'Enter the lobby; refused with not_eligible when the frozen list does not include the caller or the holding meets no tier',
     auth: true,
     responses: { 200: CampaignSummary },
   },

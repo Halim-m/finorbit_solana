@@ -232,6 +232,13 @@
       "when": 1797084728203,
       "tag": "0032_bsc_alanlarini_kaldir",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797085810468,
+      "tag": "0033_elde_tutma_kosulu_ve_solana_gorevleri",
+      "breakpoints": true
     }
   ]
 }

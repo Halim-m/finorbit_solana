@@ -17,6 +17,10 @@ import {
 
 type CampaignRow = typeof campaigns.$inferSelect;
 
+/** Solana addresses are case-sensitive: kept exactly as given. */
+const walletKey = (address: string): string => address.trim();
+const trimDecimal = (v: string): string => (v.includes('.') ? v.replace(/0+$/, '').replace(/\.$/, '') : v);
+
 const toCampaign = (
   row: CampaignRow, tiers: Tier[], questions: Campaign['questions'], content: Campaign['content'] = [],
 ): Campaign => ({
@@ -34,6 +38,7 @@ const toCampaign = (
   coverUrl: row.coverUrl,
   videoUrl: row.videoUrl,
   tokenAddress: row.tokenAddress,
+  eligibility: row.eligibility === 'holding' ? 'holding' : 'list',
   tiers,
   questions,
   content,
@@ -45,6 +50,7 @@ const toTier = (row: typeof campaignTiers.$inferSelect): Tier => ({
   name: row.name,
   rewardPerUser: row.rewardPerUser,
   maxWinners: row.maxWinners,
+  minHoldingUsd: row.minHoldingUsd === null ? null : trimDecimal(row.minHoldingUsd),
 });
 
 @Injectable()
@@ -67,7 +73,8 @@ export class DrizzleCampaignRepository implements CampaignRepository {
       penaltySeconds: input.penaltySeconds,
       coverUrl: input.coverUrl ?? null,
       videoUrl: input.videoUrl ?? null,
-      tokenAddress: input.tokenAddress?.toLowerCase() ?? null,
+      tokenAddress: input.tokenAddress?.trim() ?? null,
+      eligibility: input.eligibility,
     };
     let campaignId = id;
     if (id === 0) {
@@ -90,7 +97,9 @@ export class DrizzleCampaignRepository implements CampaignRepository {
     }
     if (input.tiers.length) {
       await this.db.insert(campaignTiers).values(
-        input.tiers.map((t, position) => ({ campaignId, position, name: t.name, rewardPerUser: t.rewardPerUser, maxWinners: t.maxWinners })),
+        input.tiers.map((t, position) => ({
+          campaignId, position, name: t.name, rewardPerUser: t.rewardPerUser, maxWinners: t.maxWinners, minHoldingUsd: t.minHoldingUsd ?? null,
+        })),
       );
     }
     if (input.questions.length) {
@@ -146,7 +155,7 @@ export class DrizzleCampaignRepository implements CampaignRepository {
       if (!byPosition.has(tierPosition)) throw new DomainError('invalid', 'unknown_tier_position', { tierPosition });
       if ('userId' in entry) bestAccount.set(entry.userId, Math.min(bestAccount.get(entry.userId) ?? tierPosition, tierPosition));
       else {
-        const key = entry.address.toLowerCase();
+        const key = walletKey(entry.address);
         bestWallet.set(key, Math.min(bestWallet.get(key) ?? tierPosition, tierPosition));
       }
     }

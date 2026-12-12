@@ -38,11 +38,11 @@ export function createFlow(getApp: () => NestFastifyApplication, prefix: string)
   async function createAndPublish(admin: string, input: Partial<CampaignInput> & { eligible?: { address: string; tierPosition: number }[] }) {
     const { eligible, ...rest } = input;
     const body: CampaignInput = {
-      title: text('Campaign'), isOnboarding: false, penaltySeconds: 30, questions: QUESTIONS, content: [],
+      title: text('Campaign'), isOnboarding: false, penaltySeconds: 30, questions: QUESTIONS, content: [], eligibility: 'list',
       tiers: [{ name: 'Gold', rewardPerUser: '10', maxWinners: 5 }],
       opensAt: new Date(Date.now() - 60_000).toISOString(), closesAt: new Date(Date.now() + 3_600_000).toISOString(),
       claimDeadline: new Date(Date.now() + 40 * 86_400_000).toISOString(),
-      tokenAddress: '0x55d398326f99059ff775485246999027b3197955', ...rest,
+      tokenAddress: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', ...rest,
     };
     const saved = await api('PUT', '/admin/campaigns/0', admin, body);
     expect(saved.statusCode, saved.body).toBe(200);

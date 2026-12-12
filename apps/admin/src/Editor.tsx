@@ -1,11 +1,11 @@
 import type { AdminCampaign, CampaignInput } from '@finscope/contracts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { ApiError, closeCampaign, getCampaign, publishCampaign, saveCampaign, setEligibility } from './api';
+import { ApiError, closeCampaign, getCampaign, publishCampaign, saveCampaign, setEligibility, topHolders } from './api';
 import { parseEligibility } from './eligibility';
 
 const blank: CampaignInput = {
-  title: { tr: '', en: '' }, isOnboarding: false, penaltySeconds: 30, tiers: [], content: [], questions: [],
+  title: { tr: '', en: '' }, isOnboarding: false, penaltySeconds: 30, eligibility: 'list', tiers: [], content: [], questions: [],
 };
 const text = () => ({ tr: '', en: '' });
 // datetime-local works in local time without a zone
@@ -64,6 +64,18 @@ export function Editor({ id, onBack, onSaved }: { id: number; onBack: () => void
     }
   };
 
+  // the biggest holders of the campaign token (CoinGecko), pasted as a list for the first tier
+  const loadHolders = async () => {
+    if (!form.tokenAddress) return done('error', 'önce token mint adresini gir');
+    try {
+      const list = await topHolders(form.tokenAddress);
+      setPasted(list.holders.filter((h) => !h.label || !/lp|pool/i.test(h.label)).map((h) => `${h.address},0`).join('\n'));
+      done('ok', `${list.holders.length} büyük sahip getirildi (CoinGecko); LP/havuz adresleri çıkarıldı`);
+    } catch (e) {
+      done('error', describe(e));
+    }
+  };
+
   const uploadEligibility = () => {
     const parsed = parseEligibility(pasted, form.tiers);
     if (parsed.problems.length) return done('error', parsed.problems.slice(0, 5).join(' · '));
@@ -90,18 +102,22 @@ export function Editor({ id, onBack, onSaved }: { id: number; onBack: () => void
             <label>Açılış<input type="datetime-local" value={toLocal(form.opensAt)} onChange={(e) => patch({ opensAt: fromLocal(e.target.value) })} /></label>
             <label>Kapanış<input type="datetime-local" value={toLocal(form.closesAt)} onChange={(e) => patch({ closesAt: fromLocal(e.target.value) })} /></label>
             <label>Çekim son tarihi<input type="datetime-local" value={toLocal(form.claimDeadline)} onChange={(e) => patch({ claimDeadline: fromLocal(e.target.value) })} /></label>
-            <label>Token adresi (BSC USDT)<input value={form.tokenAddress ?? ''} onChange={(e) => patch({ tokenAddress: e.target.value || undefined })} placeholder="0x55d398326f99059ff775485246999027b3197955" /></label>
+            <label>Projenin tokenı (Solana mint)<input value={form.tokenAddress ?? ''} onChange={(e) => patch({ tokenAddress: e.target.value.trim() || undefined })} placeholder="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" /></label>
+            <label>Katılım kuralı<select value={form.eligibility} disabled={form.isOnboarding} onChange={(e) => patch({ eligibility: e.target.value as CampaignInput['eligibility'] })}>
+              <option value="list">Liste: yayında dondurulan cüzdan/hesaplar</option>
+              <option value="holding">Elde tutma: katılırken tokenın USD değeri (Solana + CoinGecko)</option>
+            </select></label>
             <label>Video bağlantısı<input value={form.videoUrl ?? ''} onChange={(e) => patch({ videoUrl: e.target.value || undefined })} /></label>
             <label>Kapak görseli<input value={form.coverUrl ?? ''} onChange={(e) => patch({ coverUrl: e.target.value || undefined })} /></label>
           </div>
-          <p><label className="row" style={{ display: 'flex' }}><input type="checkbox" style={{ width: 'auto' }} checked={form.isOnboarding} onChange={(e) => patch({ isOnboarding: e.target.checked, tiers: e.target.checked ? [] : form.tiers })} /> Tanıtım kampanyası (hesabı aktifleştirir; kademe ve cüzdan listesi yok)</label></p>
+          <p><label className="row" style={{ display: 'flex' }}><input type="checkbox" style={{ width: 'auto' }} checked={form.isOnboarding} onChange={(e) => patch({ isOnboarding: e.target.checked, tiers: e.target.checked ? [] : form.tiers, eligibility: e.target.checked ? 'list' : form.eligibility })} /> Tanıtım kampanyası (hesabı aktifleştirir; kademe ve cüzdan listesi yok)</label></p>
         </div>
 
         {!form.isOnboarding && (
           <div className="card">
-            <h2>Kademeler (sıralı: cüzdan eşleştiği ilk kademeye düşer)</h2>
+            <h2>{form.eligibility === 'holding' ? 'Kademeler (katılan, değerinin yettiği en yüksek alt sınırlı kademeye girer)' : 'Kademeler (sıralı: cüzdan eşleştiği ilk kademeye düşer)'}</h2>
             <table>
-              <thead><tr><th>#</th><th>Ad</th><th>Kişi başı ödül (USDT)</th><th>Kazanan sayısı</th><th /></tr></thead>
+              <thead><tr><th>#</th><th>Ad</th><th>Kişi başı ödül (USDC)</th><th>Kazanan sayısı</th>{form.eligibility === 'holding' && <th>En az tutulan ($)</th>}<th /></tr></thead>
               <tbody>
                 {form.tiers.map((t, i) => (
                   <tr key={i}>
@@ -109,6 +125,7 @@ export function Editor({ id, onBack, onSaved }: { id: number; onBack: () => void
                     <td><input value={t.name} onChange={(e) => patch({ tiers: form.tiers.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} /></td>
                     <td><input value={t.rewardPerUser} onChange={(e) => patch({ tiers: form.tiers.map((x, j) => (j === i ? { ...x, rewardPerUser: e.target.value } : x)) })} /></td>
                     <td><input type="number" min={1} value={t.maxWinners} onChange={(e) => patch({ tiers: form.tiers.map((x, j) => (j === i ? { ...x, maxWinners: Number(e.target.value) } : x)) })} /></td>
+                    {form.eligibility === 'holding' && <td><input value={t.minHoldingUsd ?? ''} placeholder="10" onChange={(e) => patch({ tiers: form.tiers.map((x, j) => (j === i ? { ...x, minHoldingUsd: e.target.value.trim() || undefined } : x)) })} /></td>}
                     <td><button className="ghost" onClick={() => patch({ tiers: form.tiers.filter((_, j) => j !== i) })}>Sil</button></td>
                   </tr>
                 ))}
@@ -146,13 +163,21 @@ export function Editor({ id, onBack, onSaved }: { id: number; onBack: () => void
         <div className="row"><button disabled={busy} onClick={() => run('taslak kaydedildi', () => saveCampaign(id, form))}>Taslağı kaydet</button></div>
       </fieldset>
 
-      {id !== 0 && !form.isOnboarding && (
+      {id !== 0 && !form.isOnboarding && form.eligibility === 'holding' && (
+        <div className="card">
+          <h2>Elde tutma kuralı</h2>
+          <p style={{ color: 'var(--muted)' }}>Liste yok. Katılan kişinin kanıtlanmış Solana cüzdanlarındaki token bakiyesi (mainnet) CoinGecko'nun zincir üstü fiyatıyla değerlenir; değerin yettiği en yüksek kademeye girer ve o anki değer katılımla birlikte saklanır. Her kademenin alt sınırı olmalı.</p>
+        </div>
+      )}
+
+      {id !== 0 && !form.isOnboarding && form.eligibility === 'list' && (
         <div className="card">
           <h2>Uygun liste ({eligible}){accounts !== null && <> · dondurulan hesap: {accounts}</>}</h2>
           <p style={{ color: 'var(--muted)' }}>Yayınla dendiği anda her cüzdan, o an onu kanıtlamış hesaba çevrilir; kampanyaya yalnız bu hesaplar katılabilir. Cüzdanı sonra bağlayan ya da başka hesaba taşıyan kimse giremez.</p>
           <p style={{ color: 'var(--muted)' }}>Eski analitik panelinin indirdiği kampanya CSV'sini olduğu gibi yapıştır (kademe adları aynı olmalı), ya da her satıra <code>adres</code> / <code>adres,kademe</code> yaz (kademe numarası yukarıdaki # sütunu; yazılmazsa 0). Yüklemek mevcut listeyi değiştirir.</p>
-          <textarea value={pasted} onChange={(e) => setPasted(e.target.value)} disabled={locked} placeholder={'0xabc…,0\n0xdef…,1'} />
-          <p><button disabled={locked || busy || !pasted.trim()} onClick={uploadEligibility}>Listeyi yükle</button></p>
+          <textarea value={pasted} onChange={(e) => setPasted(e.target.value)} disabled={locked} placeholder={'9WzDXwBb…,0\n5Lnceirz…,1'} />
+          <p className="row"><button disabled={locked || busy || !pasted.trim()} onClick={uploadEligibility}>Listeyi yükle</button>
+            <button className="ghost" disabled={locked || busy || !form.tokenAddress} onClick={() => void loadHolders()}>En büyük sahipleri getir (CoinGecko)</button></p>
         </div>
       )}
 

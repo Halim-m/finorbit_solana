@@ -1,0 +1,33 @@
+import { Controller, Get, Param, UseGuards } from '@nestjs/common';
+import { isSolanaAddress } from '@finscope/chain';
+import type { HolderList, TrendingResponse } from '@finscope/contracts';
+import { RateLimit } from '../../../shared/http/rate-limit.guard.js';
+import { DomainError } from '../../../shared/kernel/domain-error.js';
+import { AdminGuard, AuthGuard } from '../../identity/index.js';
+import { MarketService } from '../application/market-service.js';
+
+const MARKET_LIMIT = { bucket: 'market', limit: 60, windowSeconds: 60, by: 'user', scope: 'local' } as const;
+
+@Controller('market')
+@UseGuards(AuthGuard)
+export class MarketController {
+  constructor(private readonly market: MarketService) {}
+
+  @Get('trending')
+  @RateLimit(MARKET_LIMIT)
+  trending(): Promise<TrendingResponse> {
+    return this.market.trending();
+  }
+}
+
+@Controller('admin/market')
+@UseGuards(AdminGuard)
+export class MarketAdminController {
+  constructor(private readonly market: MarketService) {}
+
+  @Get('holders/:mint')
+  holders(@Param('mint') mint: string): Promise<HolderList> {
+    if (!isSolanaAddress(mint)) throw new DomainError('invalid', 'invalid_mint');
+    return this.market.holders(mint);
+  }
+}

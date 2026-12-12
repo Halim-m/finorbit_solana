@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { parseEligibility } from './eligibility';
 
-const A = '0x' + 'a'.repeat(40);
-const B = '0x' + 'b'.repeat(40);
-const C = '0x' + 'c'.repeat(40);
+const A = '9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM';
+const B = '5LnceirzvTMr1Knv2gnw71iM96q35PEGeRZ7iRiXYzA7';
+const C = '51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j';
 const tiers = [{ name: 'Altın' }, { name: 'Gümüş' }];
 
 describe('parseEligibility: plain lines', () => {

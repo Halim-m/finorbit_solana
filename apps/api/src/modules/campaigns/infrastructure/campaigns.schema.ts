@@ -33,7 +33,8 @@ export const campaigns = core.table(
     penaltySeconds: integer().notNull().default(30),
     coverUrl: text(),
     videoUrl: text(),
-    tokenAddress: text(),
+    tokenAddress: text(), // the token's Solana mint, as given (base58 is case-sensitive)
+    eligibility: text().notNull().default('list'), // list | holding
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -53,6 +54,8 @@ export const campaignTiers = core.table(
     name: text().notNull(),
     rewardPerUser: numeric({ precision: 24, scale: 6 }).notNull(),
     maxWinners: integer().notNull(),
+    // holding campaigns: the USD value of the token a joiner needs for this tier
+    minHoldingUsd: numeric({ precision: 24, scale: 6 }),
   },
   (t) => [index().on(t.campaignId, t.position)],
 );
@@ -108,7 +111,7 @@ export const campaignEligibility = core.table(
   'campaign_eligibility',
   {
     campaignId: bigint({ mode: 'number' }).notNull().references(() => campaigns.id, { onDelete: 'cascade' }),
-    address: text().notNull(), // lowercase
+    address: text().notNull(), // Solana base58, exactly as given
     tierId: bigint({ mode: 'number' }).notNull().references(() => campaignTiers.id, { onDelete: 'cascade' }),
   },
   (t) => [primaryKey({ columns: [t.campaignId, t.address] }), index().on(t.address)],
@@ -125,7 +128,7 @@ export const campaignEligibleAccounts = core.table(
     campaignId: bigint({ mode: 'number' }).notNull().references(() => campaigns.id, { onDelete: 'cascade' }),
     userId: bigint({ mode: 'number' }).notNull(),
     tierId: bigint({ mode: 'number' }).notNull().references(() => campaignTiers.id, { onDelete: 'cascade' }),
-    address: text(), // the listed wallet that put this account in (lowercase); null when the account was named
+    address: text(), // the listed wallet that put this account in; null when the account was named
   },
   (t) => [
     primaryKey({ columns: [t.campaignId, t.userId] }),

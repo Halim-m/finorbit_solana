@@ -38,6 +38,8 @@ export function errorKey(error: unknown): Key {
       case "balance_unavailable": return "balanceUnavailable";
       case "support_daily_limit": return "supportLimit";
       case "invalid_address": return "invalidWallet";
+      case "solana_wallet_required": return "solanaWalletRequired";
+      case "market_unavailable": case "price_unavailable": return "marketUnavailable";
       case "not_claimable_yet": return "notClaimableYet";
       case "claim_deadline_passed": return "claimDeadlinePassed";
       case "payout_wallet_not_solana": return "payoutNotSolana";

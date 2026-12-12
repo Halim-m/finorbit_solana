@@ -3,7 +3,8 @@ export interface ParsedEligibility {
   problems: string[];
 }
 
-const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
+// a Solana wallet, base58 (case-sensitive: kept exactly as pasted)
+const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 /** One CSV record, honouring quotes ("a,b" stays one field, "" is a quote). */
 function csvFields(line: string): string[] {

@@ -5,6 +5,7 @@ export * from './errors.js';
 export * from './exchanges.js';
 export * from './health.js';
 export * from './leaderboards.js';
+export * from './market.js';
 export * from './profile.js';
 export * from './rewards.js';
 export * from './routes.js';

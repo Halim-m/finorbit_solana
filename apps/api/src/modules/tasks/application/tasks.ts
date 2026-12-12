@@ -1,5 +1,5 @@
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
-import { parseUnits } from 'viem';
+import { isSolanaAddress, toBaseUnits } from '@finscope/chain';
 import type { AdminTask, AdminTaskList, TaskCheckSummary, TaskInput, TaskList, TaskPayoutList, TaskView } from '@finscope/contracts';
 import { CLOCK, type Clock } from '../../../shared/kernel/clock.js';
 import { DomainError } from '../../../shared/kernel/domain-error.js';
@@ -58,11 +58,11 @@ export class Tasks implements OnModuleInit {
     if (!task || !task.enabled) throw new DomainError('not_found', 'task_not_found');
     if (!(await this.repo.wonCampaign(userId, campaignId))) throw new DomainError('forbidden', 'not_a_winner');
     if (await this.repo.progress(taskId, userId)) throw new DomainError('conflict', 'task_already_started');
-    for (const address of await this.repo.provenAddresses(userId)) {
+    for (const address of (await this.repo.provenAddresses(userId)).filter((a) => isSolanaAddress(a))) {
       // one wallet backs one person per task: handing it over after starting does not earn a second bonus
       if (await this.repo.addressInUse(taskId, address, userId)) continue;
       const { amount, decimals } = await this.read(task, address);
-      if (amount >= parseUnits(task.minAmount, decimals)) {
+      if (amount >= toBaseUnits(task.minAmount, decimals)) {
         if (!(await this.repo.startProgress(taskId, userId, address))) throw new DomainError('conflict', 'task_already_started');
         return this.view(userId, campaignId, taskId);
       }
@@ -104,7 +104,7 @@ export class Tasks implements OnModuleInit {
 
   private async read(task: TaskRow, address: string) {
     try {
-      return await this.chain.balanceOf(task.chainId, task.tokenAddress, address);
+      return await this.chain.balanceOf(task.tokenAddress, address);
     } catch (e) {
       if (e instanceof DomainError) throw e;
       throw new DomainError('unavailable', 'balance_unavailable');
@@ -118,7 +118,7 @@ export class Tasks implements OnModuleInit {
     } catch {
       return 'failed';
     }
-    const dropped = balance.amount < parseUnits(task.minAmount, balance.decimals);
+    const dropped = balance.amount < toBaseUnits(task.minAmount, balance.decimals);
     const done = !dropped && this.clock.now().getTime() >= progress.startedAt.getTime() + task.holdDays * DAY;
     const status = dropped ? 'broken' : done ? 'completed' : 'holding';
     await this.repo.settle(progress.taskId, progress.userId, status);

@@ -50,11 +50,11 @@ beforeAll(async () => {
 async function createAndPublish(input: Partial<CampaignInput> & { eligible?: EligibilityEntry[] }) {
   const { eligible, ...rest } = input;
   const body: CampaignInput = {
-    title: text('Campaign'), isOnboarding: false, penaltySeconds: 30, questions: QUESTIONS, content: [],
+    title: text('Campaign'), isOnboarding: false, penaltySeconds: 30, questions: QUESTIONS, content: [], eligibility: 'list',
     tiers: [{ name: 'Gold', rewardPerUser: '10', maxWinners: 5 }],
     opensAt: new Date(Date.now() - 60_000).toISOString(),
     closesAt: new Date(Date.now() + 3_600_000).toISOString(),
-    tokenAddress: '0x55d398326f99059ff775485246999027b3197955',
+    tokenAddress: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263',
     ...rest,
   };
   if (body.isOnboarding) {
@@ -177,10 +177,10 @@ describe('quiz', () => {
     await pool.query('update core.users set onboarded_at = now() where id = any($1)', [[insider.user.id, outsider.user.id]]);
 
     const view = (await api('GET', `/campaigns/${id}`, outsider.token)).json();
-    expect(view.eligibility).toEqual({ eligible: false, tier: null });
+    expect(view.eligibility).toEqual({ eligible: false, tier: null, rule: 'list', holding: null });
     expect((await api('POST', `/campaigns/${id}/join`, outsider.token)).json()).toEqual({ code: 'not_eligible' });
     const mine = (await api('GET', `/campaigns/${id}`, insider.token)).json();
-    expect(mine.eligibility).toEqual({ eligible: true, tier: { name: 'Gold', rewardPerUser: '10.000000', maxWinners: 5 } });
+    expect(mine.eligibility).toEqual({ eligible: true, tier: { name: 'Gold', rewardPerUser: '10.000000', maxWinners: 5 }, rule: 'list', holding: null });
   });
 
   it('freezes the list as accounts at publish: handing the wallet to another account lets nobody new in', async () => {
@@ -198,7 +198,7 @@ describe('quiz', () => {
     await pool.query('update core.users set onboarded_at = now() where id = any($1)', [[owner.user.id, taker.user.id, late.user.id]]);
 
     for (const token of [taker.accessToken, late.token]) {
-      expect((await api('GET', `/campaigns/${id}`, token)).json().eligibility).toEqual({ eligible: false, tier: null });
+      expect((await api('GET', `/campaigns/${id}`, token)).json().eligibility).toEqual({ eligible: false, tier: null, rule: 'list', holding: null });
       expect((await api('POST', `/campaigns/${id}/join`, token)).json()).toEqual({ code: 'not_eligible' });
     }
     // the account frozen in keeps its place, whatever wallets it holds today

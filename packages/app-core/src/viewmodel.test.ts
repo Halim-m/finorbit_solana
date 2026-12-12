@@ -5,7 +5,7 @@ import { toCampaign } from "./viewmodel";
 const base: CampaignSummary = {
   id: 7, title: { tr: "Başlık", en: "Title" }, blurb: { tr: "Özet", en: "Blurb" }, coverUrl: null, videoUrl: null,
   isOnboarding: false, phase: "open", opensInMs: 0, closesInMs: 90_500,
-  eligibility: { eligible: true, tier: { name: "Gold", rewardPerUser: "25.500000", maxWinners: 10 } },
+  eligibility: { eligible: true, tier: { name: "Gold", rewardPerUser: "25.500000", maxWinners: 10 }, rule: "list", holding: null },
   joined: false, outcome: null,
 };
 
@@ -23,7 +23,7 @@ describe("toCampaign", () => {
   });
 
   it("shows people outside the frozen list as not eligible, with no places to fight for", () => {
-    const c = toCampaign({ ...base, eligibility: { eligible: false, tier: null } }, undefined, "tr");
+    const c = toCampaign({ ...base, eligibility: { eligible: false, tier: null, rule: "list", holding: null } }, undefined, "tr");
     expect(c).toMatchObject({ eligible: false, slotsTotal: 0, slotsLeft: 0, reward: 0 });
   });
 

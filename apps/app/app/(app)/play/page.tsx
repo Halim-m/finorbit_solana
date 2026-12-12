@@ -80,7 +80,7 @@ function Play() {
       setPhase("countdown");
     } catch (e) {
       if (!alive.current) return;
-      setErrorMsg(e instanceof ApiError && e.code === "not_eligible" ? t("lockedBody") : t(errorKey(e)));
+      setErrorMsg(e instanceof ApiError && e.code === "not_eligible" ? t(camp.data?.eligibility.rule === "holding" ? "holdLocked" : "lockedBody") : t(errorKey(e)));
       setPhase("error");
     }
   };

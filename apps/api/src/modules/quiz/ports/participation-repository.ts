@@ -1,5 +1,5 @@
 import type { AnswerResult } from '@finscope/contracts';
-import type { Outcome, Participation } from '../domain/participation.js';
+import type { Participation } from '../domain/participation.js';
 
 export type ParticipationPatch = Partial<
   Pick<Participation, 'tierId' | 'currentIndex' | 'servedAt' | 'wrongAnswers' | 'completedAt' | 'outcome' | 'slotNo' | 'flags'>
@@ -7,12 +7,14 @@ export type ParticipationPatch = Partial<
 
 export interface ParticipationRepository {
   /** Creates it, or returns the one that already exists (joining twice is harmless). */
-  create(input: Pick<Participation, 'campaignId' | 'userId' | 'tierId' | 'questionOrder' | 'optionOrders'>): Promise<Participation>;
+  create(
+    input: Pick<Participation, 'campaignId' | 'userId' | 'tierId' | 'questionOrder' | 'optionOrders'> & Partial<Pick<Participation, 'holding'>>,
+  ): Promise<Participation>;
   find(campaignId: number, userId: number): Promise<Participation | null>;
   /** Locks the row: answers of one person are processed one at a time. */
   lock(campaignId: number, userId: number): Promise<Participation | null>;
   update(id: number, patch: ParticipationPatch): Promise<void>;
-  listForUser(userId: number): Promise<{ campaignId: number; outcome: Outcome | null }[]>;
+  listForUser(userId: number): Promise<(Pick<Participation, 'campaignId' | 'outcome' | 'tierId' | 'holding'>)[]>;
   findAnswer(participationId: number, idemKey: string): Promise<AnswerResult | null>;
   insertAnswer(answer: {
     participationId: number; questionId: number; idemKey: string; optionIndex: number;

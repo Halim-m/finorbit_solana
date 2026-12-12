@@ -1,10 +1,17 @@
 import { z } from 'zod';
+import { SolanaAddress } from './wallets.js';
 
 export const LocalizedText = z.object({ tr: z.string().min(1).max(2000), en: z.string().min(1).max(2000) });
 export type LocalizedText = z.infer<typeof LocalizedText>;
 
-const Address = z.string().regex(/^0x[0-9a-fA-F]{40}$/);
 const Money = z.string().regex(/^\d{1,18}(\.\d{1,6})?$/);
+
+/**
+ * Who may play: `list` = the wallets and accounts frozen at publish; `holding` = whoever holds at least a tier's
+ * `minHoldingUsd` of the campaign token (its Solana mint) in their proven wallets when they join, valued by CoinGecko.
+ */
+export const EligibilityRule = z.enum(['list', 'holding']);
+export type EligibilityRule = z.infer<typeof EligibilityRule>;
 
 // ---------------------------------------------------------------- admin (correct answers live only here)
 
@@ -12,6 +19,8 @@ export const TierInput = z.object({
   name: z.string().min(1).max(80),
   rewardPerUser: Money,
   maxWinners: z.number().int().positive().max(100_000),
+  /** Holding campaigns: the USD value of the token a joiner must hold for this tier. */
+  minHoldingUsd: Money.optional(),
 });
 
 export const QuestionInput = z.object({
@@ -41,7 +50,9 @@ export const CampaignInput = z.object({
   penaltySeconds: z.number().int().min(5).max(600).default(30),
   coverUrl: z.url().optional(),
   videoUrl: z.url().optional(),
-  tokenAddress: Address.optional(),
+  /** The project's token: its Solana mint. */
+  tokenAddress: SolanaAddress.optional(),
+  eligibility: EligibilityRule.default('list'),
   tiers: z.array(TierInput).max(20).default([]),
   content: z.array(ContentSection).max(20).default([]),
   questions: z.array(QuestionInput).max(50).default([]),
@@ -54,7 +65,7 @@ export type CampaignInput = z.infer<typeof CampaignInput>;
  */
 export const EligibilityEntry = z.union([
   z.object({ userId: z.number().int().positive(), tierPosition: z.number().int().min(0) }),
-  z.object({ address: Address, tierPosition: z.number().int().min(0) }),
+  z.object({ address: SolanaAddress, tierPosition: z.number().int().min(0) }),
 ]);
 export type EligibilityEntry = z.infer<typeof EligibilityEntry>;
 
@@ -88,6 +99,39 @@ export const AdminCampaignList = z.object({
 
 // ---------------------------------------------------------------- participant
 
+export const HoldingTierView = z.object({
+  name: z.string(),
+  minHoldingUsd: z.string(),
+  rewardPerUser: z.string(),
+  maxWinners: z.number().int(),
+});
+export type HoldingTierView = z.infer<typeof HoldingTierView>;
+
+/** A valuation of a person's holding: decimal strings, so nothing is lost to floating point. */
+export const HoldingSnapshot = z.object({
+  /** The proven Solana wallets that were read. */
+  wallets: z.array(z.string()),
+  /** Whole tokens across those wallets. */
+  amount: z.string(),
+  priceUsd: z.string(),
+  valueUsd: z.string(),
+  at: z.string(),
+});
+export type HoldingSnapshot = z.infer<typeof HoldingSnapshot>;
+
+/** GET /campaigns/:id/eligibility/check: the caller's holding right now and the tier it would give. */
+export const EligibilityCheck = z.object({
+  rule: z.literal('holding'),
+  mint: z.string(),
+  snapshot: HoldingSnapshot,
+  tier: HoldingTierView.nullable(),
+  /** The tier the caller joined with, when they already did (a new check never changes it). */
+  joinedTier: z.string().nullable(),
+  source: z.literal('coingecko'),
+  attributionUrl: z.string(),
+});
+export type EligibilityCheck = z.infer<typeof EligibilityCheck>;
+
 export const CampaignSummary = z.object({
   id: z.number().int(),
   title: LocalizedText,
@@ -100,8 +144,16 @@ export const CampaignSummary = z.object({
   opensInMs: z.number().int().nullable(),
   closesInMs: z.number().int().nullable(),
   eligibility: z.object({
+    /** list: frozen in at publish. holding: joined with a holding that met a tier (before joining: false, see `holding`). */
     eligible: z.boolean(),
     tier: z.object({ name: z.string(), rewardPerUser: z.string(), maxWinners: z.number().int() }).nullable(),
+    rule: EligibilityRule,
+    /** Holding campaigns: what must be held, and the snapshot taken when the caller joined. */
+    holding: z.object({
+      mint: z.string(),
+      tiers: z.array(HoldingTierView),
+      snapshot: HoldingSnapshot.nullable(),
+    }).nullable(),
   }),
   // the intro, only on the single-campaign view
   content: z.array(ContentSection).optional(),

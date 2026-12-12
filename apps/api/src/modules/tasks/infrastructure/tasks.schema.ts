@@ -10,8 +10,7 @@ export const campaignTasks = core.table(
     campaignId: bigint({ mode: 'number' }).notNull(),
     title: jsonb().$type<{ tr: string; en: string }>().notNull(),
     body: jsonb().$type<{ tr: string; en: string }>().notNull(),
-    tokenAddress: text().notNull(), // lowercase
-    chainId: integer().notNull(),
+    tokenAddress: text().notNull(), // the SPL mint on Solana mainnet, base58 as given
     minAmount: numeric({ precision: 36, scale: 18 }).notNull(),
     holdDays: integer().notNull(),
     bonus: numeric({ precision: 24, scale: 6 }).notNull(),
