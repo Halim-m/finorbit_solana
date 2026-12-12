@@ -57,9 +57,6 @@ const EnvSchema = z
   // emails (comma-separated) allowed to use /admin; matched against the signed-in Google/Apple email
   ADMIN_EMAILS: z.string().default(''),
   SIWE_DOMAIN: z.string().default('finorbit.app'),
-  SIWE_CHAIN_ID: z.coerce.number().int().positive().default(56),
-  // optional: lets smart-contract wallets (ERC-1271) prove ownership too
-  RPC_URL: z.string().url().optional(),
   // reward steps: the Telegram bot (token, @username, secret the webhook must send) and twitterapi.io; unset = that check is unavailable
   TELEGRAM_BOT_TOKEN: z.string().min(20).optional(),
   TELEGRAM_BOT_USERNAME: z.string().min(3).optional(),

@@ -3,6 +3,8 @@ name: ci
 # PR kontrolleri. Yalnızca değişen tarafın işleri koşar; kural setinin istediği 'test' her PR'da sonuçlanır.
 on:
   pull_request:
+  push:
+    branches: [main]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -15,7 +17,6 @@ jobs:
   degisiklikler:
     runs-on: ubuntu-latest
     outputs:
-      analytics: ${{ steps.f.outputs.analytics }}
       ts: ${{ steps.f.outputs.ts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -23,47 +24,12 @@ jobs:
           fetch-depth: 0
       - id: f
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
           has() { printf '%s\n' "$changed" | grep -qE "$1" && echo true || echo false; }
-          echo "analytics=$(has '^services/analytics/|^\.github/workflows/(ci|deploy)\.yml$')" >> "$GITHUB_OUTPUT"
           echo "ts=$(has '^(apps|packages)/|^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|\.npmrc|\.nvmrc)$|^\.github/workflows/ci\.yml$')" >> "$GITHUB_OUTPUT"
-
-  analytics:
-    needs: degisiklikler
-    if: needs.degisiklikler.outputs.analytics == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/analytics
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          working-directory: services/analytics
-      - name: Lint
-        run: uv run --frozen ruff check src
-      # Testler gerçek bir Postgres ister
-      - name: Test
-        env:
-          DATABASE_URL: postgresql+asyncpg://finscope:finscope@localhost:5432/finscope
-          TEST_DATABASE_URL: postgresql+asyncpg://finscope:finscope@localhost:5432/finscope_test
-          FINSCOPE_API_KEYS: ci-test-key
-        run: |
-          docker run -d --name pg -e POSTGRES_USER=finscope -e POSTGRES_PASSWORD=finscope -e POSTGRES_DB=finscope -p 5432:5432 postgres:16-alpine
-          for i in $(seq 1 60); do docker exec pg psql -U finscope -d finscope -c 'select 1' >/dev/null 2>&1 && break; sleep 1; done
-          docker exec pg psql -U finscope -d finscope -c 'CREATE DATABASE finscope_test'
-          uv run --frozen pytest
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-      - name: Admin arayüzü tip denetimi
-        working-directory: services/analytics/admin-ui
-        run: |
-          npm ci --no-audit --no-fund
-          npx tsc -b --noEmit
 
   ts:
     needs: degisiklikler
@@ -85,17 +51,14 @@ jobs:
       - name: Veritabanı şeması ve göçler uyumlu mu
         run: |
           pnpm --filter @finscope/api run db:check
-          pnpm --filter @finscope/analytics run db:check
       - name: API imajı derleniyor mu
         run: docker build -f apps/api/Dockerfile -t finscope-api:ci .
       - name: Web uygulaması imajı derleniyor mu
         run: docker build -f apps/app/Dockerfile -t finscope-app:ci .
-      - name: Analitik v2 imajı derleniyor mu
-        run: docker build -f apps/analytics/Dockerfile -t finscope-analytics2:ci .
 
   # Kural setinin istediği kontrol: bir iş başarısız olduysa ya da iptal edildiyse kırmızı, atlananlar sayılmaz.
   test:
-    needs: [degisiklikler, analytics, ts]
+    needs: [degisiklikler, ts]
     if: always()
     runs-on: ubuntu-latest
     steps:
