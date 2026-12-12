@@ -10,6 +10,7 @@ import { buildApp } from './support.js';
 const MINT = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
 const OTHER = '3yEaiiDXzAsvSkEpoksMH6UPMhoMym1bwDTfqyd4pump';
 const TRADER_A = 'HYe4vSaEGqQKnDrxWDrk3o5H2gznv7qtij5G6NNG8WHd';
+const BOT = '4XBqViD1XYF1qHrErrsXBzDrCapvP9fEFX4LPjXZi9YU';
 
 // what the chain holds per owner (base units, 5 decimals like BONK) and whether the outside world answers
 const held = new Map<string, bigint>();
@@ -49,7 +50,7 @@ const market: MarketData = {
   newPools: async () => [],
   poolPrices7d: async () => [1, 2],
   poolTrades: async (pool) => (down ? fail() : [1, 2, 3].map((i) => ({
-    txHash: `${pool}-${i}`, at: new Date(Date.now() - i * 60_000).toISOString(), trader: i === 3 ? TRADER_A : `${pool.slice(0, 6)}Trader${i}`.padEnd(44, '1').slice(0, 44),
+    txHash: `${pool}-${i}`, at: new Date(Date.now() - i * 60_000).toISOString(), trader: i === 3 ? TRADER_A : i === 2 ? BOT : `${pool.slice(0, 6)}Trader${i}`.padEnd(44, '1').slice(0, 44),
     kind: 'buy' as const, fromMint: 'So11111111111111111111111111111111111111112', toMint: OTHER, fromAmount: '1', toAmount: '100', volumeUsd: 150, poolAddress: pool, dex: 'pumpswap',
   }))),
   walletBalances: async (address) => (down ? fail() : address === TRADER_A ? {
@@ -63,10 +64,14 @@ const market: MarketData = {
     { mint: MINT, name: 'Bonk', symbol: 'Bonk', realizedUsd: 1_000, unrealizedUsd: -100, buys: 4, sells: 2, boughtUsd: 3_000, soldUsd: 4_000 },
     { mint: OTHER, name: 'Heartbeat', symbol: 'BEAT', realizedUsd: 200, unrealizedUsd: -200, buys: 1, sells: 1, boughtUsd: 100, soldUsd: 300 },
   ] }),
-  walletTrades: async (address) => Array.from({ length: address === TRADER_A ? 12 : 0 }, (_, i) => ({
+  // a bot: a hundred trades in the last hour and a half
+  walletTrades: async (address) => (address === BOT ? Array.from({ length: 100 }, (_, i) => ({
+    txHash: `b${i}`, at: new Date(Date.now() - i * 50_000).toISOString(), trader: address, kind: 'buy' as const,
+    fromMint: 'So11111111111111111111111111111111111111112', toMint: OTHER, fromAmount: '1', toAmount: '1', volumeUsd: 5, poolAddress: null, dex: 'pumpswap',
+  })) : Array.from({ length: address === TRADER_A ? 12 : 0 }, (_, i) => ({
     txHash: `w${i}`, at: new Date(Date.now() - i * 3_600_000).toISOString(), trader: address, kind: (i % 2 ? 'sell' : 'buy') as 'buy' | 'sell',
     fromMint: 'So11111111111111111111111111111111111111112', toMint: MINT, fromAmount: '1', toAmount: '50000', volumeUsd: 200, poolAddress: null, dex: 'orca',
-  })),
+  }))),
 };
 const balances: TokenBalances = {
   balanceOf: async (owners, mint) => {
@@ -284,6 +289,8 @@ describe('market data', () => {
     const { wallets } = res.json();
     // the one trending long-tail token (SOL's pool is skipped), its latest trades, each trader once
     expect(wallets.map((w: { address: string }) => w.address)).toContain(TRADER_A);
+    // the bot is read and left out: enough people were found
+    expect(wallets.map((w: { address: string }) => w.address)).not.toContain(BOT);
     expect(new Set(wallets.map((w: { address: string }) => w.address)).size).toBe(wallets.length);
     expect(wallets[0]).toMatchObject({ kind: 'buy', symbol: 'BEAT', dex: 'PumpSwap', volumeUsd: 150 });
   });

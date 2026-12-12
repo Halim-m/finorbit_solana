@@ -194,7 +194,7 @@ export function Wallets() {
           <h2 style={{ margin: 0 }}>Trading on Solana right now</h2>
           <button className="ghost" disabled={active.isFetching} onClick={() => void active.refetch()}>Refresh</button>
         </div>
-        <p style={{ color: 'var(--muted)', fontSize: 13 }}>Twenty wallets from the latest trades in Solana&apos;s trending pools (CoinGecko). Pick one to analyse it.</p>
+        <p style={{ color: 'var(--muted)', fontSize: 13 }}>Twenty wallets from the latest trades in Solana&apos;s trending pools (CoinGecko). Bots are left out: each wallet&apos;s own trades are read first, and wallets trading a hundred times a day are skipped. Pick one to analyse it.</p>
         {active.isLoading && <p>Loading…</p>}
         {active.error && <p className="error">{describeError(active.error)}</p>}
         {active.data && (

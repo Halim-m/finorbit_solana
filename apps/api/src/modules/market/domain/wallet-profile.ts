@@ -40,14 +40,18 @@ export function walletActivity(trades: Trade[], now: Date): WalletActivity {
   };
 }
 
+/** A full page of trades all inside a day: a hundred trades or more a day is a program, not a person. */
+export function looksLikeBot(activity: WalletActivity): boolean {
+  return activity.sampled >= SAMPLE && activity.trades24h >= SAMPLE;
+}
+
 export function walletSegments(input: { balances: WalletBalances | null; pnl: WalletPnl | null; activity: WalletActivity; now: Date }): WalletSegment[] {
   const { balances, pnl, activity, now } = input;
   const out: WalletSegment[] = [];
   const total = balances?.totalValueUsd ?? 0;
   out.push(total >= 100_000 ? 'whale' : total >= 1_000 ? 'mid_size' : 'small');
 
-  // a full page of trades all inside a day: a hundred trades or more a day is a program, not a person
-  if (activity.sampled >= SAMPLE && activity.trades24h >= SAMPLE) out.push('bot_like');
+  if (looksLikeBot(activity)) out.push('bot_like');
   else if (activity.trades7d >= 10) out.push('active_trader');
   else if (activity.lastTradeAt && now.getTime() - new Date(activity.lastTradeAt).getTime() <= 30 * 24 * HOUR) out.push('occasional');
   else out.push('dormant');

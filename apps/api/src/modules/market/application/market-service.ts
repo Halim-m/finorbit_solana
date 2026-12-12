@@ -17,11 +17,15 @@ import { DomainError } from '../../../shared/kernel/domain-error.js';
 import { buildCampaignDraft, type Draft } from '../domain/campaign-draft.js';
 import { assessTokenHealth } from '../domain/token-health.js';
 import { byLiquidity, distinctBaseTokens, formatFixed, valueUsd, type Pool, type Trade } from '../domain/market.js';
-import { walletActivity, walletSegments } from '../domain/wallet-profile.js';
+import { looksLikeBot, walletActivity, walletSegments } from '../domain/wallet-profile.js';
 import { MARKET_DATA, TOKEN_BALANCES, type MarketData, type TokenBalances } from '../ports/market-ports.js';
 
 const TRENDING_SIZE = 12;
 const ACTIVE_WALLETS = 20;
+// active wallets: a trade of at least this much, at most this many wallets checked for bot-like trading, so many at once
+const MIN_TRADE_USD = 20;
+const MAX_WALLET_CHECKS = 60;
+const CHECK_BATCH = 10;
 // brand-new pools are mostly noise; only those with some depth make the strip
 const NEW_POOL_MIN_LIQUIDITY = 10_000;
 
@@ -139,23 +143,51 @@ export class MarketService {
     return { view, valueOf: (mint) => (values.get(mint) ?? 0).toFixed(6) };
   }
 
-  /** Twenty wallets trading Solana's trending pools right now, taken in turn from each pool's latest trades. */
+  /**
+   * Twenty people trading Solana's trending pools right now. Most of a hot pool's trades come from bots, so: wallets
+   * seen once in the pools' latest trades, with a real amount, come first (taken in turn from each pool); each one's
+   * own latest trades are then read and wallets trading a hundred times a day are left out. Only if too few remain are
+   * the others added.
+   */
   async activeWallets(): Promise<ActiveWallets> {
     const pools = distinctBaseTokens(await this.market.trendingPools()).slice(0, 8);
     const lists = await Promise.all(pools.map((p) => this.market.poolTrades(p.address).catch(() => [] as Trade[])));
-    const picked = new Map<string, ActiveWallets['wallets'][number]>();
-    for (let round = 0; picked.size < ACTIVE_WALLETS && lists.some((l) => l.length > round); round++) {
+    const seen = new Map<string, number>();
+    for (const t of lists.flat()) seen.set(t.trader, (seen.get(t.trader) ?? 0) + 1);
+    const ordered = new Map<string, ActiveWallets['wallets'][number]>();
+    for (let round = 0; lists.some((l) => l.length > round); round++) {
       lists.forEach((trades, i) => {
         const t = trades[round];
-        if (!t || picked.size >= ACTIVE_WALLETS || picked.has(t.trader)) return;
+        if (!t || ordered.has(t.trader)) return;
         const pool = pools[i]!;
-        picked.set(t.trader, {
+        ordered.set(t.trader, {
           address: t.trader, lastTradeAt: t.at, kind: t.kind, symbol: pool.baseToken?.symbol ?? pool.name.split(' / ')[0] ?? '',
           pool: pool.name, dex: pool.dex || null, volumeUsd: t.volumeUsd,
         });
       });
     }
-    return { wallets: [...picked.values()], ...this.attribution() };
+    const likelyPeople = (w: ActiveWallets['wallets'][number]) => seen.get(w.address) === 1 && (w.volumeUsd ?? 0) >= MIN_TRADE_USD;
+    const candidates = [...ordered.values()].sort((a, b) => Number(likelyPeople(b)) - Number(likelyPeople(a)));
+    const now = this.clock.now();
+    const people: ActiveWallets['wallets'] = [];
+    const checked = new Set<string>();
+    for (let i = 0; i < Math.min(candidates.length, MAX_WALLET_CHECKS) && people.length < ACTIVE_WALLETS; i += CHECK_BATCH) {
+      const batch = candidates.slice(i, i + CHECK_BATCH);
+      const bots = await Promise.all(batch.map(async (w) => {
+        const trades = await this.market.walletTrades(w.address).catch(() => null);
+        return trades !== null && looksLikeBot(walletActivity(trades, now));
+      }));
+      batch.forEach((w, j) => {
+        checked.add(w.address);
+        if (!bots[j] && people.length < ACTIVE_WALLETS) people.push(w);
+      });
+    }
+    // too few people found: fill with the rest rather than show a short list
+    for (const w of candidates) {
+      if (people.length >= ACTIVE_WALLETS) break;
+      if (!checked.has(w.address)) people.push(w);
+    }
+    return { wallets: people, ...this.attribution() };
   }
 
   /** A Solana mint as given, or the Solana mint of a CoinGecko coin id. */

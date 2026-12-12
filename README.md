@@ -25,8 +25,8 @@ account** to see the campaigns straight away. The demo account is shared, so it 
    password in our submission notes.
    - *Token analysis*: type any CoinGecko coin id or Solana mint (`bonk`, `popcat`, a pump.fun mint) to get the market
      card, the health checks with GeckoTerminal's score and the biggest holders.
-   - *Wallet analysis*: pick one of the twenty wallets trading Solana's trending pools right now (or paste any wallet)
-     to see its holdings and their liquidity, realized and unrealized PnL, latest trades, a profile (whale, bot-like,
+   - *Wallet analysis*: pick one of twenty people trading Solana's trending pools right now (bots filtered out by their
+     own trading pace), or paste any wallet, to see its holdings and their liquidity, realized and unrealized PnL, latest trades, a profile (whale, bot-like,
      long-tail heavy, in profit…) and the live campaigns it could join, at which tier.
    - *Create from CoinGecko*: preview the campaign Finorbit drafts for that token: brief, key facts and questions with
      the correct answers, all computed from CoinGecko data.
