@@ -6,7 +6,7 @@ BEGIN
 
   INSERT INTO "core"."campaigns" (title, blurb, is_onboarding, status, penalty_seconds)
   VALUES (
-    '{"tr":"Finorbit''a hoş geldin","en":"Welcome to Finorbit"}',
+    '{"tr":"Finorbit''e hoş geldin","en":"Welcome to Finorbit"}',
     '{"tr":"Kısa tanıtımı oku, 5 soruyu cevapla; hesabın açılsın.","en":"Read the short intro, answer 5 questions, and your account opens."}',
     true, 'draft', 10
   ) RETURNING id INTO cid;
@@ -24,7 +24,7 @@ BEGIN
    '{"tr":"Finorbit senden hiçbir zaman gizli kelimelerini (seed phrase) ya da özel anahtarını istemez. Birisi isterse dolandırıcıdır.\n\nŞimdi öğrendiklerini 5 kısa soruyla pekiştirelim.","en":"Finorbit will never ask for your seed phrase or private key. Anyone who does is a scammer.\n\nNow let''s lock in what you learned with 5 short questions."}');
 
   INSERT INTO "core"."campaign_questions" (campaign_id, position, prompt, options, correct_index) VALUES
-  (cid, 0, '{"tr":"Finorbit''ta ödül kazanmak için ne yaparsın?","en":"How do you earn rewards on Finorbit?"}',
+  (cid, 0, '{"tr":"Finorbit''te ödül kazanmak için ne yaparsın?","en":"How do you earn rewards on Finorbit?"}',
    '[{"tr":"Kısa soruları doğru cevaplarsın","en":"Answer short questions correctly"},{"tr":"Cüzdanının özel anahtarını paylaşırsın","en":"Share your wallet private key"},{"tr":"Her gün para yatırırsın","en":"Deposit money every day"},{"tr":"Arkadaşlarını davet edersin","en":"Invite friends"}]', 0),
   (cid, 1, '{"tr":"Bir kampanyada ödül yerleri nasıl dağıtılır?","en":"How are reward places in a campaign handed out?"}',
    '[{"tr":"Kura ile","en":"By lottery"},{"tr":"Soruları doğru bitiren ilk kişilere, kota dolana kadar","en":"To the first people to finish correctly, until the quota is full"},{"tr":"Sadece en çok paraya sahip olanlara","en":"Only to those with the most money"},{"tr":"Herkese eşit bölünür","en":"Split equally among everyone"}]', 1),

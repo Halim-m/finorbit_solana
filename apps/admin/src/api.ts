@@ -42,9 +42,12 @@ export async function signOut(): Promise<void> {
   await send('POST', '/auth/logout', {}, false).catch(() => undefined);
 }
 
+/** Where the API is: the console lives at <API>/console/, so whatever precedes it ("" or e.g. "/api" behind a proxy). */
+const API_BASE = typeof location === 'undefined' ? '' : location.pathname.replace(/\/console(\/.*)?$/, '');
+
 async function send(method: string, path: string, body?: unknown, authed = true): Promise<Response> {
   const cookie = path.startsWith('/auth/');
-  return fetch(path, {
+  return fetch(API_BASE + path, {
     method,
     credentials: 'same-origin',
     headers: {
