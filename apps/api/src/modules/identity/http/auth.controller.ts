@@ -33,7 +33,8 @@ import { UpdateProfile } from '../application/update-profile.js';
 import type { AuthUser } from '../application/authenticate.js';
 import { AuthGuard } from './auth.guard.js';
 import { CurrentUser } from './current-user.js';
-import { clearRefreshCookie, refreshCookieOf, wantsCookie } from './session-cookie.js';
+import { ENV, type Env } from '../../../shared/config/env.js';
+import { clearRefreshCookie, cookiePath, refreshCookieOf, wantsCookie } from './session-cookie.js';
 
 const SIGN_IN_LIMIT = { bucket: 'auth', limit: 20, windowSeconds: 60 } as const;
 /** Codes one address (IP) may have mailed per hour, to anyone: sign-in and linking together. */
@@ -56,6 +57,7 @@ export class AuthController {
     private readonly logoutAll: LogoutAll,
     @Inject(CAPTCHA_VERIFIER) private readonly captcha: CaptchaVerifier,
     private readonly adminSignIn: AdminPasswordSignIn,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   @Post('auth/google')
@@ -134,7 +136,7 @@ export class AuthController {
     try {
       return await this.refreshSession.execute(token);
     } catch (error) {
-      if (wantsCookie(request)) clearRefreshCookie(reply);
+      if (wantsCookie(request)) clearRefreshCookie(reply, cookiePath(this.env));
       throw error;
     }
   }
@@ -148,7 +150,7 @@ export class AuthController {
   ): Promise<void> {
     const token = body.refreshToken ?? (wantsCookie(request) ? refreshCookieOf(request) : undefined);
     if (token) await this.signOut.execute(token);
-    if (wantsCookie(request)) clearRefreshCookie(reply);
+    if (wantsCookie(request)) clearRefreshCookie(reply, cookiePath(this.env));
   }
 
   @Get('me')
