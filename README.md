@@ -16,6 +16,23 @@ edition built for the [Long Tail hackathon](https://superteam.fun/earn/hackathon
 wallet to play as yourself (a new account starts with the short intro quiz), or choose **Look around with a demo
 account** to see the campaigns straight away. The demo account is shared, so it is for browsing, not for winning.
 
+### For judges
+
+1. **The app**: open [solana.finorbit.app](https://solana.finorbit.app), choose *Look around with a demo account*, open
+   a campaign (BONK, JUP, WIF): the CoinGecko market card, the **token health card** and the holding tiers are on the
+   campaign page. With Phantom (devnet) you can play a quiz yourself.
+2. **The console** (read-only jury account): [solana.finorbit.app/api/console/](https://solana.finorbit.app/api/console/),
+   password in our submission notes.
+   - *Token analysis*: type any CoinGecko coin id or Solana mint (`bonk`, `popcat`, a pump.fun mint) to get the market
+     card, the health checks with GeckoTerminal's score and the biggest holders.
+   - *Create from CoinGecko*: preview the campaign Finorbit drafts for that token: brief, key facts and questions with
+     the correct answers, all computed from CoinGecko data.
+   - *Campaigns*: every campaign with its questions and answers, tiers, winners and payouts. The ended *Raydium (RAY)
+     quiz* shows a completed USDC payout with the winner's claim transaction on Solscan.
+
+   The jury account can look at everything and change nothing: saving, publishing, closing and paying are refused by
+   the API (`403 read_only`), and personal data (users, emails) is not open to it.
+
 ## What was built for the hackathon
 
 Finorbit existed before 1 December 2026 as an EVM app: BSC, USDT, a Merkle distributor and wallet lists from our own
@@ -32,6 +49,8 @@ stood on 12 December. **Everything after the first commit was built during the h
 | Rewards | BSC USDT, Merkle distributor funded through a Safe | **USDC on Solana**: claim tx partially signed by the treasury, signed and paid for by the winner |
 | Sharing | None | **Solana Action / Blink** to claim a reward from X or any Blink client |
 | "Hold a token" tasks | viem `balanceOf` | SPL and Token-2022 balance over Solana RPC |
+| Token risk | None | **Token health card** on every campaign page: contract authorities, honeypot flag, holder concentration, deployer holding, liquidity, pool age, 24h buys and sells, volume vs liquidity, volatility, drawdown and circulating supply, with an overall risk level |
+| Admin console | Turkish, campaigns only | English; **Token analysis** page (market, health, top holders, one click to a campaign); a **read-only jury account** |
 
 ## How CoinGecko API is used
 
@@ -41,9 +60,9 @@ identical concurrent requests share one call, and failures are remembered briefl
 
 | Endpoint | Used for |
 | --- | --- |
-| `/coins/{id}` (with 7d sparkline) | Campaign draft (description, categories, genesis date, ATH, market cap rank, Solana platform address), market card |
-| `/onchain/networks/solana/tokens/{mint}` and `/info` | Long-tail tokens that have no coin id: name, image, FDV, holders, socials |
-| `/onchain/networks/solana/tokens/{mint}/pools` | Deepest pool and its DEX (market card, quiz question, key facts) |
+| `/coins/{id}` (with 7d sparkline) | Campaign draft (description, categories, genesis date, ATH, market cap rank, Solana platform address), market card, health card (7d/30d change, distance from ATH, circulating vs max supply) |
+| `/onchain/networks/solana/tokens/{mint}` and `/info` | Long-tail tokens that have no coin id: name, image, FDV, holders, socials. Health card: GeckoTerminal score and its parts, mint and freeze authority, honeypot flag, holder distribution, deployer holding |
+| `/onchain/networks/solana/tokens/{mint}/pools` | Deepest pool and its DEX (market card, quiz question, key facts); health card: liquidity, first pool's age, 24h buys, sells, buyers and sellers |
 | `/onchain/networks/solana/tokens/{mint}/top_holders` | Holder concentration question; admin helper to target the biggest holders |
 | `/onchain/simple/networks/solana/token_price/{mints}` | Pricing a person's holdings when they join a holding campaign |
 | `/onchain/networks/solana/trending_pools`, `/new_pools` | "Trending on Solana" discover strip |
@@ -56,6 +75,14 @@ asked as a range, framed as "per CoinGecko data when this campaign was created".
 states the same values, so the reading material answers the quiz. Distractors are plausible and never overlap the
 answer. Correct answers never leave the server: scoring and the first-N race run there in one transaction. An admin
 reviews and edits the draft before publishing.
+
+**Token health, deterministic, no LLM** (`apps/api/src/modules/market/domain/token-health.ts`). Fixed rules turn
+CoinGecko onchain data into checks rated good, watch or risk, each explained in plain words (English and Turkish), for
+example: *mint authority active → risk*; *top 10 wallets hold over 60% → risk, over 30% → watch*; *less than $100K of
+liquidity → risk*; *first pool younger than 30 days → risk*; *24h volume over 10× liquidity → watch (bots or wash
+trading)*. A mint authority or a honeypot flag alone makes the overall risk high; otherwise two red flags make it high
+and one red flag or three cautions make it medium. Players see it on the campaign page before they join; the console
+shows it for any token. It describes the market, it is not financial advice.
 
 Example, generated live from `bonk`:
 
