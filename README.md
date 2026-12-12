@@ -127,6 +127,10 @@ Example, generated live from `bonk`:
 | --- | --- |
 | ![Campaigns](docs/screenshots/campaigns.png) | ![Campaign](docs/screenshots/campaign.png) |
 
+| Token health card (campaign page) | Console: token analysis |
+| --- | --- |
+| ![Token health](docs/screenshots/health.png) | ![Token analysis](docs/screenshots/console-token.png) |
+
 ## Run it locally
 
 Requirements: Node 24, pnpm (`corepack enable`), Docker (for Postgres), and a CoinGecko API key (Demo or Pro).
