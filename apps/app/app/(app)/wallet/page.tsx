@@ -1,31 +1,30 @@
 "use client";
 
-import { NonceResponse, ClaimResponse, WalletList } from "@finscope/contracts";
-import { distributorAbi } from "@finscope/chain";
+import { NonceResponse, WalletList, type ClaimTransaction } from "@finscope/contracts";
+import { explorerTx } from "@finscope/chain";
 import { ApiError, useEarnings, useSession, useWallets } from "@finscope/app-core";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
-import { createPublicClient, createWalletClient, custom, getAddress, type Address, type Hex } from "viem";
 import { Busy } from "@/components/Busy";
 import { Shell } from "@/components/Shell";
 import { Orbi } from "@/components/Orbi";
 import { useApp } from "@/lib/app-context";
 import { errorKey } from "@/lib/errors";
 import { WalletButton } from "@/components/WalletButton";
-// TEMPORARY: the claim below is still the BSC flow; sign-in and linking use the Solana wallet (lib/wallet.ts)
-import { connectWallet, explorerTx, rewardChain, switchChain } from "@/lib/evm-claim";
-import { connectWallet as connectSolanaWallet, useHasWallet, type Wallet as SolanaWallet } from "@/lib/wallet";
+import { ClaimError, blinkUrl, requestClaim, signAndConfirmClaim } from "@/lib/claim";
+import { SOLANA_CLUSTER } from "@/lib/config";
+import { connectWallet as connectSolanaWallet, signTransaction, solanaChain, useHasWallet, type Wallet as SolanaWallet } from "@/lib/wallet";
 
 const fmt = (n: string) => Number(n).toLocaleString("tr-TR", { maximumFractionDigits: 2 });
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
-const NETWORK: Record<number, string> = { 56: "BSC", 97: "BSC Testnet" };
+const NETWORK: Record<ClaimTransaction["cluster"], string> = { "mainnet-beta": "Solana", devnet: "Solana Devnet", testnet: "Solana Testnet" };
 
 type Sheet =
   | { step: "loading"; campaignId: number; title: string }
-  | { step: "confirm" | "signing"; campaignId: number; title: string; data: ClaimResponse }
-  | { step: "done"; campaignId: number; title: string; data: ClaimResponse; hash: string }
-  | { step: "fail"; campaignId: number; title: string; data?: ClaimResponse; message: string };
+  | { step: "confirm" | "signing"; campaignId: number; title: string; data: ClaimTransaction }
+  | { step: "done"; campaignId: number; title: string; data: ClaimTransaction; hash: string }
+  | { step: "fail"; campaignId: number; title: string; data?: ClaimTransaction; message: string };
 
 export default function Wallet() {
   const walletThere = useHasWallet();
@@ -78,45 +77,39 @@ export default function Wallet() {
     await qc.invalidateQueries({ queryKey: ["wallets"] });
   });
 
-  /** Step 1: the server gives the proof and we show what is about to happen. */
+  /** Step 1: the server hands out the claim transaction (treasury-signed, paid to your payout wallet) and we show it. */
   const openClaim = async (campaignId: number, title: string, amt: string) => {
     setAmount(amt);
     setSheet({ step: "loading", campaignId, title });
     try {
-      const data = await client.request("GET", `/campaigns/${campaignId}/claim`, { schema: ClaimResponse });
-      setSheet({ step: "confirm", campaignId, title, data });
+      const data = await requestClaim(client, campaignId);
+      if (data.status === "claimed" && data.claimTx) {
+        await qc.invalidateQueries({ queryKey: ["earnings"] });
+        setSheet({ step: "done", campaignId, title, data, hash: data.claimTx });
+      } else setSheet({ step: "confirm", campaignId, title, data });
     } catch (e) {
       setSheet({ step: "fail", campaignId, title, message: t(errorKey(e)) });
     }
   };
-  /** Step 2: the person's own wallet sends the transaction. */
-  const approve = async () => {
+  /** Step 2: the payout wallet signs (it pays the network fee), the API sends it and the chain confirms. */
+  const approve = async (picked: SolanaWallet) => {
     if (!sheet || sheet.step !== "confirm") return;
     const { data, campaignId, title } = sheet;
     setSheet({ step: "signing", campaignId, title, data });
     try {
-      const w = await connectWallet();
-      if (getAddress(w.address) !== getAddress(data.account)) {
-        setSheet({ step: "fail", campaignId, title, data, message: `${t("wrongAccount")} ${short(data.account)}` });
-        return;
-      }
-      await switchChain(data.chainId);
-      const walletClient = createWalletClient({ account: w.address, transport: custom(window.ethereum!) });
-      const hash = await walletClient.writeContract({
-        address: data.contract as Address,
-        abi: distributorAbi,
-        functionName: "claim",
-        args: [BigInt(data.distributionId), data.account as Address, BigInt(data.amountUnits), data.proof as Hex[]],
-        // viem refuses to send without one ("No chain was provided"): the reward chain, which the wallet was just moved to
-        chain: rewardChain(data.chainId),
+      const w = await connectSolanaWallet(picked);
+      const hash = await signAndConfirmClaim(client, data, {
+        address: w.address,
+        signTransaction: (tx) => signTransaction(w.wallet, tx, { account: w.account, chain: solanaChain(data.cluster) }),
       });
-      const pub = createPublicClient({ transport: custom(window.ethereum!) });
-      await pub.waitForTransactionReceipt({ hash }).catch(() => undefined);
       await qc.invalidateQueries({ queryKey: ["earnings"] });
       setSheet({ step: "done", campaignId, title, data, hash });
     } catch (e) {
-      const code = (e as { code?: number | string }).code;
-      setSheet({ step: "fail", campaignId, title, data, message: code === 4001 || code === "ACTION_REJECTED" ? t("withdrawFailBody") : t(errorKey(e)) });
+      const message = e instanceof ClaimError
+        ? e.reason === "wrong_account" ? `${t("wrongAccount")} ${short(data.account)}` : t(e.reason === "failed" ? "claimFailed" : "claimPending")
+        : (e as { code?: number | string }).code === 4001 || (e as Error).name === "WalletSignTransactionError" ? t("withdrawFailBody") : t(errorKey(e));
+      await qc.invalidateQueries({ queryKey: ["earnings"] });
+      setSheet({ step: "fail", campaignId, title, data, message });
     }
   };
 
@@ -154,9 +147,16 @@ export default function Wallet() {
                   const [tone, label] = statusTag(it.status);
                   return (
                     <tr key={it.campaignId}>
-                      <td><b>{it.title[lang]}</b><div className="lbl">${fmt(it.amount)}{it.claimDeadline && it.status === "claimable" ? ` · ${t("deadline")} ${new Date(it.claimDeadline).toLocaleDateString(lang === "tr" ? "tr-TR" : "en-US")}` : ""}</div></td>
+                      <td><b>{it.title[lang]}</b><div className="lbl">{fmt(it.amount)} USDC{it.claimDeadline && it.status === "claimable" ? ` · ${t("deadline")} ${new Date(it.claimDeadline).toLocaleDateString(lang === "tr" ? "tr-TR" : "en-US")}` : ""}</div></td>
                       <td className="num">
-                        {it.social === "pending" || it.social === "unavailable" ? <Link className="btn y sm" href={`/steps/?id=${it.campaignId}`}>{t("stepsPending")}</Link> : it.status === "claimable" ? <button className="btn y sm" disabled={!!sheet || !walletThere} onClick={() => openClaim(it.campaignId, it.title[lang], it.amount)}>{t("withdraw")}</button> : <span className={`tag ${tone}`}>{label}</span>}
+                        {it.social === "pending" || it.social === "unavailable" ? <Link className="btn y sm" href={`/steps/?id=${it.campaignId}`}>{t("stepsPending")}</Link> : it.status === "claimable" ? (
+                          <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "flex-end" }}>
+                            <button className="btn y sm" disabled={!!sheet || !walletThere} onClick={() => openClaim(it.campaignId, it.title[lang], it.amount)}>{t("withdraw")}</button>
+                            <a className="muted" style={{ fontSize: 12, textDecoration: "underline" }} href={blinkUrl(it.campaignId, SOLANA_CLUSTER)} target="_blank" rel="noreferrer" title={t("shareBlinkHint")}>{t("shareBlink")}</a>
+                          </div>
+                        ) : it.status === "claimed" && it.claimTx ? (
+                          <a className={`tag ${tone}`} href={explorerTx(SOLANA_CLUSTER, it.claimTx)} target="_blank" rel="noreferrer">{label} ↗</a>
+                        ) : <span className={`tag ${tone}`}>{label}</span>}
                       </td>
                     </tr>
                   );
@@ -193,11 +193,11 @@ export default function Wallet() {
                 <div className="prize" style={{ fontSize: 52 }}>${fmt(amount)}</div>
                 <div style={{ width: "100%", textAlign: "left" }}>
                   <div className="kv"><span className="muted">{t("toAddress")}</span><b className="mono">{short(sheet.data.account)}</b></div>
-                  <div className="kv"><span className="muted">{t("network")}</span><b>{NETWORK[sheet.data.chainId] ?? sheet.data.chainId}</b></div>
+                  <div className="kv"><span className="muted">{t("network")}</span><b>{NETWORK[sheet.data.cluster]}</b></div>
                   <div className="kv"><span className="muted">{t("gasEstimate")}</span><b>{t("gasNeeded")}</b></div>
                 </div>
                 <div className="notice info" style={{ textAlign: "left" }}><span style={{ fontSize: 13 }}>{t("signNote")}</span></div>
-                <button className="btn y lg block" onClick={approve}>{t("approveInWallet")}</button>
+                <WalletButton className="btn y lg block" onPick={approve}>{t("approveInWallet")}</WalletButton>
                 <button className="btn block" onClick={() => setSheet(null)}>{t("cancel")}</button>
               </>
             )}
@@ -213,7 +213,7 @@ export default function Wallet() {
                 <Orbi mood="money" motion="bob" size={130} />
                 <span className="tag g" style={{ height: 32, padding: "0 16px" }}>{t("withdrawDone")}</span>
                 <p className="muted">{t("withdrawDoneBody")}</p>
-                <a href={explorerTx(sheet.data.chainId, sheet.hash)} target="_blank" rel="noreferrer" className="muted" style={{ textDecoration: "underline" }}>{t("viewTx")} · <span className="mono">{short(sheet.hash)}</span></a>
+                <a href={explorerTx(sheet.data.cluster, sheet.hash)} target="_blank" rel="noreferrer" className="muted" style={{ textDecoration: "underline" }}>{t("viewTx")} · <span className="mono">{short(sheet.hash)}</span></a>
                 <button className="btn y lg block" onClick={() => setSheet(null)}>{t("backToWallet")}</button>
               </>
             )}

@@ -1,4 +1,4 @@
-import { AdminCampaign, AdminCampaignList, SessionResponse, TokenPair, type CampaignInput, type EligibilityInput } from '@finscope/contracts';
+import { AdminCampaign, AdminCampaignList, PayoutView, SessionResponse, TokenPair, WinnersResponse, type CampaignInput, type EligibilityInput } from '@finscope/contracts';
 import type { z } from 'zod';
 
 // The refresh token lives in an HttpOnly cookie on the API (this console is served by the API itself, /console/), out
@@ -111,3 +111,9 @@ export const saveCampaign = (id: number, input: CampaignInput) => request('PUT',
 export const setEligibility = (id: number, input: EligibilityInput) => request('PUT', `/admin/campaigns/${id}/eligibility`, AdminCampaign, input);
 export const publishCampaign = (id: number) => request('POST', `/admin/campaigns/${id}/publish`, AdminCampaign);
 export const closeCampaign = (id: number) => request('POST', `/admin/campaigns/${id}/close`, AdminCampaign);
+
+// payout: freeze the winners, fund the treasury, check the balance on chain
+export const getPayout = (id: number) => request('GET', `/admin/campaigns/${id}/payout`, PayoutView);
+export const getWinners = (id: number) => request('GET', `/admin/campaigns/${id}/winners`, WinnersResponse);
+export const preparePayout = (id: number) => request('POST', `/admin/campaigns/${id}/payout/prepare`, PayoutView);
+export const checkFunding = (id: number) => request('POST', `/admin/campaigns/${id}/payout/fund-check`, PayoutView);

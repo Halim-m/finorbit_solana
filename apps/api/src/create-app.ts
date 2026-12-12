@@ -28,9 +28,17 @@ export async function configureApp(app: NestFastifyApplication, env?: Pick<Env, 
   // are allowed only for the fixed origin list (never a wildcard), and @fastify/cors adds Vary: Origin.
   await app.register(helmet, { crossOriginResourcePolicy: { policy: 'cross-origin' } });
   const origins = (env?.CORS_ORIGINS ?? '').split(',').map((o) => o.trim()).filter(Boolean);
-  if (origins.length) {
-    await app.register(cors, { origin: origins, credentials: true, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], maxAge: 600 });
-  }
+  const appCors = { origin: origins.length ? origins : false, credentials: true, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], maxAge: 600 };
+  // Solana Actions (Blinks) are fetched by wallets and Blink clients from any origin, without credentials: the spec
+  // asks for these headers on /actions* and /actions.json (nothing there reads a cookie or bearer token)
+  const actionsCors = {
+    origin: '*', credentials: false, methods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Content-Encoding', 'Accept-Encoding', 'X-Accept-Action-Version', 'X-Accept-Blockchain-Ids'],
+    exposedHeaders: ['X-Action-Version', 'X-Blockchain-Ids'],
+  };
+  await app.register(cors, {
+    delegator: (request, callback) => callback(null, (request.url ?? '').startsWith('/actions') ? actionsCors : appCors),
+  });
   // the admin console: static files only, every action behind the allowlisted sign-in the API enforces
   if (env?.CONSOLE_DIR && existsSync(env.CONSOLE_DIR)) {
     await app.register(fastifyStatic, { root: env.CONSOLE_DIR, prefix: '/console/' });

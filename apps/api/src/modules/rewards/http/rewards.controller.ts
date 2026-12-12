@@ -1,8 +1,18 @@
 import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Post, Query, UseGuards } from '@nestjs/common';
-import { FundedBody, type ClaimResponse, type EarningsResponse, type LeaderboardResponse, type PayoutView, type WinnersResponse } from '@finscope/contracts';
+import {
+  ClaimConfirmBody,
+  type ClaimStatus,
+  type ClaimTransaction,
+  type EarningsResponse,
+  type LeaderboardResponse,
+  type PayoutView,
+  type WinnersResponse,
+} from '@finscope/contracts';
+import { RateLimit } from '../../../shared/http/rate-limit.guard.js';
 import { ZodPipe } from '../../../shared/http/zod.pipe.js';
 import { AdminGuard, AuthGuard, CurrentUser, type AuthUser } from '../../identity/index.js';
-import { GetClaim, GetEarnings, GetLeaderboard } from '../application/earnings.js';
+import { Claims } from '../application/claims.js';
+import { GetEarnings, GetLeaderboard } from '../application/earnings.js';
 import { PayoutAdmin } from '../application/payout.js';
 
 @Controller()
@@ -10,7 +20,7 @@ export class RewardsController {
   constructor(
     private readonly earnings: GetEarnings,
     private readonly leaderboard: GetLeaderboard,
-    private readonly claim: GetClaim,
+    private readonly claims: Claims,
   ) {}
 
   @Get('earnings')
@@ -25,10 +35,20 @@ export class RewardsController {
     return this.leaderboard.execute(user.id, Math.min(100, Math.max(1, Number(limit) || 50)));
   }
 
-  @Get('campaigns/:id/claim')
+  @Post('campaigns/:id/claim')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'claim', limit: 30, windowSeconds: 600, by: 'user' })
   @UseGuards(AuthGuard)
-  claimData(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number): Promise<ClaimResponse> {
-    return this.claim.execute(user.id, id);
+  claim(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number): Promise<ClaimTransaction> {
+    return this.claims.request(user.id, id);
+  }
+
+  @Post('campaigns/:id/claim/confirm')
+  @HttpCode(200)
+  @RateLimit({ bucket: 'claim-confirm', limit: 60, windowSeconds: 600, by: 'user' })
+  @UseGuards(AuthGuard)
+  confirm(@CurrentUser() user: AuthUser, @Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(ClaimConfirmBody)) body: ClaimConfirmBody): Promise<ClaimStatus> {
+    return this.claims.confirm(user.id, id, body);
   }
 }
 
@@ -53,9 +73,9 @@ export class PayoutAdminController {
     return this.payout.prepare(id);
   }
 
-  @Post(':id/payout/funded')
+  @Post(':id/payout/fund-check')
   @HttpCode(200)
-  funded(@Param('id', ParseIntPipe) id: number, @Body(new ZodPipe(FundedBody)) body: { txHash: string }): Promise<PayoutView> {
-    return this.payout.markFunded(id, body.txHash);
+  fundCheck(@Param('id', ParseIntPipe) id: number): Promise<PayoutView> {
+    return this.payout.checkFunding(id);
   }
 }

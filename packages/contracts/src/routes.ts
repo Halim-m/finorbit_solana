@@ -33,10 +33,15 @@ import { AdminTask, AdminTaskList, TaskCheckSummary, TaskInput, TaskList, TaskPa
 import { BoardInput, BoardList, BoardRows, BoardView, PutBoardScoresBody } from './leaderboards.js';
 import { ProfileSummaryResponse, PutProfileSummariesBody, WalletOwnersResponse } from './profile.js';
 import {
-  ClaimResponse,
+  ActionGetResponse,
+  ActionPostBody,
+  ActionPostResponse,
+  ActionsJson,
+  ClaimConfirmBody,
+  ClaimStatus,
+  ClaimTransaction,
   DisqualifyBody,
   EarningsResponse,
-  FundedBody,
   LeaderboardResponse,
   PayoutView,
   WinnersResponse,
@@ -670,12 +675,42 @@ export const routes = {
     auth: true,
     responses: { 200: LeaderboardResponse },
   },
-  claimData: {
-    method: 'get',
+  claim: {
+    method: 'post',
     path: '/campaigns/{id}/claim',
-    summary: 'The proof and contract details to claim a reward from your own wallet',
+    summary: 'A treasury-signed Solana transaction that pays your reward to your payout wallet; your wallet signs it and pays the fee',
     auth: true,
-    responses: { 200: ClaimResponse },
+    responses: { 200: ClaimTransaction },
+  },
+  claimConfirm: {
+    method: 'post',
+    path: '/campaigns/{id}/claim/confirm',
+    summary: 'After signing: send the signed transaction (the server broadcasts it) or the signature of the one your wallet sent',
+    auth: true,
+    body: ClaimConfirmBody,
+    responses: { 200: ClaimStatus },
+  },
+  actionClaim: {
+    method: 'get',
+    path: '/actions/claim/{id}',
+    summary: 'Solana Action (Blink) metadata for claiming a campaign reward',
+    auth: false,
+    responses: { 200: ActionGetResponse },
+  },
+  actionClaimPost: {
+    method: 'post',
+    path: '/actions/claim/{id}',
+    summary: 'Solana Action: the claim transaction for the winner whose payout wallet is `account` (that wallet signs and pays the fee)',
+    auth: false,
+    body: ActionPostBody,
+    responses: { 200: ActionPostResponse },
+  },
+  actionsJson: {
+    method: 'get',
+    path: '/actions.json',
+    summary: 'Solana Actions mapping rules for this origin',
+    auth: false,
+    responses: { 200: ActionsJson },
   },
   adminWinners: {
     method: 'get',
@@ -695,23 +730,22 @@ export const routes = {
   adminPayout: {
     method: 'get',
     path: '/admin/campaigns/{id}/payout',
-    summary: 'Payout state and the Safe batch that funds it',
+    summary: 'Payout state: treasury wallet, mint, total, what the treasury holds and must hold',
     auth: true,
     responses: { 200: PayoutView },
   },
   adminPreparePayout: {
     method: 'post',
     path: '/admin/campaigns/{id}/payout/prepare',
-    summary: 'Build the Merkle tree for a closed campaign (repeatable until funded)',
+    summary: 'Freeze the payable winners and the total of a closed campaign (repeatable until funded)',
     auth: true,
     responses: { 200: PayoutView },
   },
-  adminMarkFunded: {
+  adminCheckFunding: {
     method: 'post',
-    path: '/admin/campaigns/{id}/payout/funded',
-    summary: 'Record that the Safe transaction went through',
+    path: '/admin/campaigns/{id}/payout/fund-check',
+    summary: 'Read the treasury balance on chain; funded (claims open) only when it covers every funded payout still owed plus this one',
     auth: true,
-    body: FundedBody,
     responses: { 200: PayoutView },
   },
 } satisfies Record<string, RouteDefinition>;

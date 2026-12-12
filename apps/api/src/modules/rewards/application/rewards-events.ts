@@ -36,9 +36,10 @@ export class RewardsEvents implements OnModuleInit {
     // every reward step passed: the winner is payable now
     this.events.on('social.verified', ({ campaignId, userId }) => this.entitlements.setSocialStatus(campaignId, userId, 'verified'));
     // steps added after the wins apply to those winners too; removing the last one frees anyone still pending.
-    // Once the Safe funded the tree it is on chain, so nothing changes any more.
+    // Once the payout is funded winners can claim, so nothing changes any more.
     this.events.on('social.requirements_changed', async ({ campaignId, required }) => {
-      if ((await this.distributions.find(campaignId))?.status === 'funded') return;
+      const status = (await this.distributions.find(campaignId))?.status;
+      if (status === 'funded' || status === 'legacy') return;
       await this.entitlements.resetSocial(campaignId, required);
     });
     this.events.on('account.merged', ({ fromUserId, intoUserId }) => this.entitlements.moveAccount(fromUserId, intoUserId));

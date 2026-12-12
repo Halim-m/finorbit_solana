@@ -3,7 +3,7 @@ import { ApiError, listCampaigns } from './api';
 
 const LABEL = { draft: 'taslak', published: 'yayında', closed: 'kapalı' } as const;
 
-export function List({ onOpen, onSignedOut }: { onOpen: (id: number) => void; onSignedOut: () => void }) {
+export function List({ onOpen, onPayout, onSignedOut }: { onOpen: (id: number) => void; onPayout: (id: number, title: string) => void; onSignedOut: () => void }) {
   const query = useQuery({ queryKey: ['campaigns'], queryFn: listCampaigns });
   if (query.error instanceof ApiError && query.error.status === 401) onSignedOut();
   if (query.error instanceof ApiError && query.error.code === 'not_admin') {
@@ -21,7 +21,10 @@ export function List({ onOpen, onSignedOut }: { onOpen: (id: number) => void; on
             {c.isOnboarding && <span className="pill"> tanıtım</span>}
             <div style={{ color: 'var(--muted)' }}>#{c.id}{c.opensAt ? ` · açılış ${new Date(c.opensAt).toLocaleString('tr-TR')}` : ''}</div>
           </div>
-          <button className="ghost" onClick={() => onOpen(c.id)}>Aç</button>
+          <div className="row">
+            {c.status === 'closed' && !c.isOnboarding && <button onClick={() => onPayout(c.id, c.title.tr)}>Ödeme</button>}
+            <button className="ghost" onClick={() => onOpen(c.id)}>Aç</button>
+          </div>
         </div>
       ))}
     </>

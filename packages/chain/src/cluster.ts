@@ -11,3 +11,10 @@ const query = (cluster: SolanaCluster) => (cluster === 'mainnet-beta' ? '' : `?c
 export const explorerTx = (cluster: SolanaCluster, signature: string) => `https://solscan.io/tx/${signature}${query(cluster)}`;
 export const explorerAccount = (cluster: SolanaCluster, address: string) => `https://solscan.io/account/${address}${query(cluster)}`;
 export const SOLANA_CLUSTERS = ['mainnet-beta', 'devnet', 'testnet'] as const satisfies readonly SolanaCluster[];
+
+/** CAIP-2 ids (genesis hash prefixes), as Solana Actions name a chain in `X-Blockchain-Ids`. */
+export const SOLANA_CAIP2: Record<SolanaCluster, string> = {
+  'mainnet-beta': 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
+  devnet: 'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1',
+  testnet: 'solana:4uhcVJyU9pJkvQyS88uRDiswHXSCkY3z',
+};

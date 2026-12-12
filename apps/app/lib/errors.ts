@@ -38,6 +38,13 @@ export function errorKey(error: unknown): Key {
       case "balance_unavailable": return "balanceUnavailable";
       case "support_daily_limit": return "supportLimit";
       case "invalid_address": return "invalidWallet";
+      case "not_claimable_yet": return "notClaimableYet";
+      case "claim_deadline_passed": return "claimDeadlinePassed";
+      case "payout_wallet_not_solana": return "payoutNotSolana";
+      case "chain_unavailable": return "chainUnavailable";
+      case "claims_unavailable": case "reward_mint_changed": return "claimsUnavailable";
+      case "claim_send_failed": return "claimSendFailed";
+      case "account_inactive": return "banned";
       case "signature_mismatch": case "nonce_invalid": return "walletSignFailed";
     }
   }

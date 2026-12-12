@@ -14,6 +14,15 @@
 		# pages hold no personal data (it is read in the browser from the API), but they must not go stale after a deploy
 		Cache-Control "no-cache"
 	}
+	# Solana Actions: Blink clients on any origin read the mapping (the Actions themselves live on the API)
+	@actions path /actions.json
+	header @actions {
+		Access-Control-Allow-Origin *
+		Access-Control-Allow-Methods "GET, OPTIONS"
+		Access-Control-Allow-Headers "Content-Type, Accept-Encoding"
+		Cross-Origin-Resource-Policy cross-origin
+		Content-Type application/json
+	}
 	@assets path /_next/static/*
 	header @assets Cache-Control "public, max-age=31536000, immutable"
 	file_server

@@ -218,6 +218,20 @@
       "when": 1797013307456,
       "tag": "0030_orbi_takma_ad",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797084712087,
+      "tag": "0031_solana_odul",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797084728203,
+      "tag": "0032_bsc_alanlarini_kaldir",
+      "breakpoints": true
     }
   ]
 }

@@ -11447,6 +11447,13 @@
                               "failed",
                               "unavailable"
                             ]
+                          },
+                          "claimTx": {
+                            "default": null,
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -11456,7 +11463,8 @@
                           "amount",
                           "status",
                           "claimDeadline",
-                          "social"
+                          "social",
+                          "claimTx"
                         ],
                         "additionalProperties": false
                       }
@@ -11607,9 +11615,9 @@
       }
     },
     "/campaigns/{id}/claim": {
-      "get": {
-        "operationId": "claimData",
-        "summary": "The proof and contract details to claim a reward from your own wallet",
+      "post": {
+        "operationId": "claim",
+        "summary": "A treasury-signed Solana transaction that pays your reward to your payout wallet; your wallet signs it and pays the fee",
         "security": [
           {
             "bearer": []
@@ -11624,46 +11632,434 @@
                   "$schema": "https://json-schema.org/draft/2020-12/schema",
                   "type": "object",
                   "properties": {
-                    "chainId": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "issued",
+                        "claimed"
+                      ]
+                    },
+                    "campaignId": {
                       "type": "integer",
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "contract": {
-                      "type": "string"
-                    },
-                    "distributionId": {
-                      "type": "string"
-                    },
                     "account": {
                       "type": "string"
+                    },
+                    "mint": {
+                      "type": "string"
+                    },
+                    "cluster": {
+                      "type": "string",
+                      "enum": [
+                        "mainnet-beta",
+                        "devnet",
+                        "testnet"
+                      ]
                     },
                     "amountUnits": {
                       "type": "string",
                       "pattern": "^\\d+$"
                     },
-                    "proof": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    },
-                    "deadline": {
+                    "amount": {
                       "type": "string"
                     },
-                    "claimed": {
-                      "type": "boolean"
+                    "transaction": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "lastValidBlockHeight": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "claimTx": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
-                    "chainId",
-                    "contract",
-                    "distributionId",
+                    "status",
+                    "campaignId",
                     "account",
+                    "mint",
+                    "cluster",
                     "amountUnits",
-                    "proof",
-                    "deadline",
-                    "claimed"
+                    "amount",
+                    "transaction",
+                    "lastValidBlockHeight",
+                    "claimTx"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/campaigns/{id}/claim/confirm": {
+      "post": {
+        "operationId": "claimConfirm",
+        "summary": "After signing: send the signed transaction (the server broadcasts it) or the signature of the one your wallet sent",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "signature": {
+                    "type": "string",
+                    "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,90}$"
+                  },
+                  "transaction": {
+                    "type": "string",
+                    "minLength": 100,
+                    "maxLength": 4000,
+                    "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "claimed",
+                        "pending",
+                        "failed"
+                      ]
+                    },
+                    "claimTx": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "claimTx"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/actions/claim/{id}": {
+      "get": {
+        "operationId": "actionClaim",
+        "summary": "Solana Action (Blink) metadata for claiming a campaign reward",
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "action"
+                    },
+                    "icon": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "disabled": {
+                      "type": "boolean"
+                    },
+                    "links": {
+                      "type": "object",
+                      "properties": {
+                        "actions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "const": "transaction"
+                              },
+                              "label": {
+                                "type": "string"
+                              },
+                              "href": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "label",
+                              "href"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "actions"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "icon",
+                    "title",
+                    "description",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "actionClaimPost",
+        "summary": "Solana Action: the claim transaction for the winner whose payout wallet is `account` (that wallet signs and pays the fee)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "account": {
+                    "type": "string",
+                    "minLength": 32,
+                    "maxLength": 44
+                  }
+                },
+                "required": [
+                  "account"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "const": "transaction"
+                    },
+                    "transaction": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "transaction"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/actions.json": {
+      "get": {
+        "operationId": "actionsJson",
+        "summary": "Solana Actions mapping rules for this origin",
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "rules": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pathPattern": {
+                            "type": "string"
+                          },
+                          "apiPath": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "pathPattern",
+                          "apiPath"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "rules"
                   ],
                   "additionalProperties": false
                 }
@@ -11755,6 +12151,15 @@
                           },
                           "claimed": {
                             "type": "boolean"
+                          },
+                          "inPayout": {
+                            "type": "boolean"
+                          },
+                          "claimTx": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -11764,7 +12169,9 @@
                           "amount",
                           "status",
                           "social",
-                          "claimed"
+                          "claimed",
+                          "inPayout",
+                          "claimTx"
                         ],
                         "additionalProperties": false
                       }
@@ -11891,6 +12298,15 @@
                           },
                           "claimed": {
                             "type": "boolean"
+                          },
+                          "inPayout": {
+                            "type": "boolean"
+                          },
+                          "claimTx": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -11900,7 +12316,9 @@
                           "amount",
                           "status",
                           "social",
-                          "claimed"
+                          "claimed",
+                          "inPayout",
+                          "claimTx"
                         ],
                         "additionalProperties": false
                       }
@@ -11944,7 +12362,7 @@
     "/admin/campaigns/{id}/payout": {
       "get": {
         "operationId": "adminPayout",
-        "summary": "Payout state and the Safe batch that funds it",
+        "summary": "Payout state: treasury wallet, mint, total, what the treasury holds and must hold",
         "security": [
           {
             "bearer": []
@@ -11964,43 +12382,36 @@
                       "enum": [
                         "none",
                         "prepared",
-                        "funded"
+                        "funded",
+                        "legacy"
                       ]
                     },
-                    "chainId": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
+                    "cluster": {
+                      "type": "string",
+                      "enum": [
+                        "mainnet-beta",
+                        "devnet",
+                        "testnet"
                       ]
                     },
-                    "contract": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                    "mint": {
+                      "type": "string"
                     },
-                    "token": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "root": {
+                    "treasury": {
                       "type": [
                         "string",
                         "null"
                       ]
                     },
                     "totalUnits": {
-                      "type": [
-                        "string",
-                        "null"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        },
+                        {
+                          "type": "null"
+                        }
                       ]
                     },
                     "total": {
@@ -12019,26 +12430,72 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "safeBatch": {
+                    "claimed": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "claimedUnits": {
+                      "type": "string",
+                      "pattern": "^\\d+$"
+                    },
+                    "balanceUnits": {
                       "anyOf": [
-                        {},
+                        {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        },
                         {
                           "type": "null"
                         }
+                      ]
+                    },
+                    "balance": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "requiredUnits": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "required": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fundedAt": {
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     }
                   },
                   "required": [
                     "status",
-                    "chainId",
-                    "contract",
-                    "token",
-                    "root",
+                    "cluster",
+                    "mint",
+                    "treasury",
                     "totalUnits",
                     "total",
                     "winners",
                     "excluded",
-                    "safeBatch"
+                    "claimed",
+                    "claimedUnits",
+                    "balanceUnits",
+                    "balance",
+                    "requiredUnits",
+                    "required",
+                    "fundedAt"
                   ],
                   "additionalProperties": false
                 }
@@ -12075,7 +12532,7 @@
     "/admin/campaigns/{id}/payout/prepare": {
       "post": {
         "operationId": "adminPreparePayout",
-        "summary": "Build the Merkle tree for a closed campaign (repeatable until funded)",
+        "summary": "Freeze the payable winners and the total of a closed campaign (repeatable until funded)",
         "security": [
           {
             "bearer": []
@@ -12095,43 +12552,36 @@
                       "enum": [
                         "none",
                         "prepared",
-                        "funded"
+                        "funded",
+                        "legacy"
                       ]
                     },
-                    "chainId": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
+                    "cluster": {
+                      "type": "string",
+                      "enum": [
+                        "mainnet-beta",
+                        "devnet",
+                        "testnet"
                       ]
                     },
-                    "contract": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                    "mint": {
+                      "type": "string"
                     },
-                    "token": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "root": {
+                    "treasury": {
                       "type": [
                         "string",
                         "null"
                       ]
                     },
                     "totalUnits": {
-                      "type": [
-                        "string",
-                        "null"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        },
+                        {
+                          "type": "null"
+                        }
                       ]
                     },
                     "total": {
@@ -12150,26 +12600,72 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "safeBatch": {
+                    "claimed": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "claimedUnits": {
+                      "type": "string",
+                      "pattern": "^\\d+$"
+                    },
+                    "balanceUnits": {
                       "anyOf": [
-                        {},
+                        {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        },
                         {
                           "type": "null"
                         }
+                      ]
+                    },
+                    "balance": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "requiredUnits": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "required": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fundedAt": {
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     }
                   },
                   "required": [
                     "status",
-                    "chainId",
-                    "contract",
-                    "token",
-                    "root",
+                    "cluster",
+                    "mint",
+                    "treasury",
                     "totalUnits",
                     "total",
                     "winners",
                     "excluded",
-                    "safeBatch"
+                    "claimed",
+                    "claimedUnits",
+                    "balanceUnits",
+                    "balance",
+                    "requiredUnits",
+                    "required",
+                    "fundedAt"
                   ],
                   "additionalProperties": false
                 }
@@ -12203,36 +12699,15 @@
         }
       }
     },
-    "/admin/campaigns/{id}/payout/funded": {
+    "/admin/campaigns/{id}/payout/fund-check": {
       "post": {
-        "operationId": "adminMarkFunded",
-        "summary": "Record that the Safe transaction went through",
+        "operationId": "adminCheckFunding",
+        "summary": "Read the treasury balance on chain; funded (claims open) only when it covers every funded payout still owed plus this one",
         "security": [
           {
             "bearer": []
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$schema": "https://json-schema.org/draft/2020-12/schema",
-                "type": "object",
-                "properties": {
-                  "txHash": {
-                    "type": "string",
-                    "pattern": "^0x[0-9a-fA-F]{64}$"
-                  }
-                },
-                "required": [
-                  "txHash"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "HTTP 200",
@@ -12247,43 +12722,36 @@
                       "enum": [
                         "none",
                         "prepared",
-                        "funded"
+                        "funded",
+                        "legacy"
                       ]
                     },
-                    "chainId": {
-                      "anyOf": [
-                        {
-                          "type": "integer",
-                          "minimum": -9007199254740991,
-                          "maximum": 9007199254740991
-                        },
-                        {
-                          "type": "null"
-                        }
+                    "cluster": {
+                      "type": "string",
+                      "enum": [
+                        "mainnet-beta",
+                        "devnet",
+                        "testnet"
                       ]
                     },
-                    "contract": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                    "mint": {
+                      "type": "string"
                     },
-                    "token": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "root": {
+                    "treasury": {
                       "type": [
                         "string",
                         "null"
                       ]
                     },
                     "totalUnits": {
-                      "type": [
-                        "string",
-                        "null"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        },
+                        {
+                          "type": "null"
+                        }
                       ]
                     },
                     "total": {
@@ -12302,26 +12770,72 @@
                       "minimum": -9007199254740991,
                       "maximum": 9007199254740991
                     },
-                    "safeBatch": {
+                    "claimed": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "claimedUnits": {
+                      "type": "string",
+                      "pattern": "^\\d+$"
+                    },
+                    "balanceUnits": {
                       "anyOf": [
-                        {},
+                        {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        },
                         {
                           "type": "null"
                         }
+                      ]
+                    },
+                    "balance": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "requiredUnits": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d+$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "required": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "fundedAt": {
+                      "type": [
+                        "string",
+                        "null"
                       ]
                     }
                   },
                   "required": [
                     "status",
-                    "chainId",
-                    "contract",
-                    "token",
-                    "root",
+                    "cluster",
+                    "mint",
+                    "treasury",
                     "totalUnits",
                     "total",
                     "winners",
                     "excluded",
-                    "safeBatch"
+                    "claimed",
+                    "claimedUnits",
+                    "balanceUnits",
+                    "balance",
+                    "requiredUnits",
+                    "required",
+                    "fundedAt"
                   ],
                   "additionalProperties": false
                 }

@@ -2,9 +2,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { DB, type Database } from '../../../shared/db/tokens.js';
 import type { InsightsReader } from '../ports/insights-reader.js';
-import { formatUnits } from 'viem';
+import { fromBaseUnits } from '@finscope/chain';
 
-const toTokens = (units: string) => formatUnits(BigInt(units), 18);
+// rewards are USDC on Solana: 6 decimals
+const toTokens = (units: string) => fromBaseUnits(units);
 
 const rows = <T>(result: { rows: unknown[] }) => result.rows as T[];
 

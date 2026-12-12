@@ -1,40 +1,44 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { buildPayoutTree, fundingBatch, payoutProofs } from '@finscope/chain';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { PayoutView, WinnersResponse } from '@finscope/contracts';
-
-import { ENV, type Env } from '../../../shared/config/env.js';
+import { CLOCK, type Clock } from '../../../shared/kernel/clock.js';
 import { DomainError } from '../../../shared/kernel/domain-error.js';
 import { TRANSACTOR, type Transactor } from '../../../shared/kernel/transactor.js';
 import { CampaignCatalog } from '../../campaigns/index.js';
 import { isPayable, toTokens } from '../domain/money.js';
 import {
   ACCOUNT_STATUS,
-  DISTRIBUTION_CHAIN,
   DISTRIBUTION_REPOSITORY,
   ENTITLEMENT_REPOSITORY,
+  REWARD_CHAIN,
   SOCIAL_RECHECK,
   type AccountStatus,
-  type DistributionChain,
   type DistributionRepository,
   type EntitlementRepository,
+  type RewardChain,
   type SocialRecheck,
 } from '../ports/rewards-ports.js';
-import { ClaimSync } from './claim-sync.js';
+import { Claims } from './claims.js';
 
-type Hex = `0x${string}`;
+const amount = (units: bigint | null) => (units === null ? { units: null, tokens: null } : { units: units.toString(), tokens: toTokens(units) });
 
+/**
+ * The admin side of paying a campaign: prepare freezes who is paid and how much; the admin sends that much USDC to
+ * the treasury; the funding check reads the treasury's balance on chain and only then lets winners claim.
+ */
 @Injectable()
 export class PayoutAdmin {
+  private readonly log = new Logger('PayoutAdmin');
+
   constructor(
-    @Inject(ENV) private readonly env: Env,
+    @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ENTITLEMENT_REPOSITORY) private readonly entitlements: EntitlementRepository,
     @Inject(DISTRIBUTION_REPOSITORY) private readonly distributions: DistributionRepository,
     @Inject(TRANSACTOR) private readonly transactor: Transactor,
     @Inject(ACCOUNT_STATUS) private readonly accounts: AccountStatus,
     @Inject(SOCIAL_RECHECK) private readonly social: SocialRecheck,
-    @Inject(DISTRIBUTION_CHAIN) private readonly chain: DistributionChain,
+    @Inject(REWARD_CHAIN) private readonly chain: RewardChain,
     private readonly catalog: CampaignCatalog,
-    private readonly claims: ClaimSync,
+    private readonly claims: Claims,
   ) {}
 
   async winners(campaignId: number): Promise<WinnersResponse> {
@@ -43,21 +47,22 @@ export class PayoutAdmin {
     return {
       winners: all.map((e) => ({
         userId: e.userId, address: e.address, slotNo: e.slotNo, amount: toTokens(e.amountUnits), status: e.status,
-        social: e.socialStatus, claimed: e.claimedAt !== null,
+        social: e.socialStatus, claimed: e.claimedAt !== null, inPayout: e.inPayout, claimTx: e.claimTx,
       })),
     };
   }
 
   /**
-   * Builds the Merkle tree from the winners who are payable and stores each person's proof. Repeatable until the
-   * Safe has funded it; after that the tree is on-chain and cannot change.
+   * Freezes the payable winners and the total. Repeatable until funded; after that winners can claim and the list
+   * cannot change.
    *
    * Right before, each winner is checked again: a banned account is left out, and a winner whose reward steps no
    * longer pass (left the channel after verifying) is marked failed and left out. If Telegram or X cannot answer,
-   * nothing is prepared: better wait than pay on a guess. Winners who chose the same payout address share one
-   * leaf with their amounts added up, so the address claims once and the contract pays the sum.
+   * nothing is prepared: better wait than pay on a guess.
    */
   async prepare(campaignId: number): Promise<PayoutView> {
+    const { treasury, mint } = this.chain.info();
+    if (!treasury) throw new DomainError('unavailable', 'treasury_not_configured');
     const winners = (await this.entitlements.forCampaign(campaignId)).filter(isPayable);
     for (const e of winners) {
       if (e.socialStatus !== 'verified') continue;
@@ -65,63 +70,56 @@ export class PayoutAdmin {
       if (verdict === 'unavailable') throw new DomainError('unavailable', 'social_check_unavailable');
       if (verdict === 'failed') await this.entitlements.setSocialStatus(campaignId, e.userId, 'failed');
     }
-    return this.transactor.run(async () => {
+    await this.transactor.run(async () => {
       const campaign = await this.catalog.get(campaignId);
       if (!campaign) throw new DomainError('not_found', 'campaign_not_found');
       if (campaign.status !== 'closed') throw new DomainError('conflict', 'campaign_not_closed');
       const existing = await this.distributions.find(campaignId);
-      if (existing?.status === 'funded') throw new DomainError('conflict', 'payout_funded');
+      if (existing && existing.status !== 'prepared') throw new DomainError('conflict', 'payout_funded');
       if (!campaign.claimDeadline) throw new DomainError('invalid', 'claim_deadline_missing');
-      if (!campaign.tokenAddress) throw new DomainError('invalid', 'token_missing');
 
       const payable = [];
       for (const e of (await this.entitlements.forCampaign(campaignId)).filter(isPayable)) {
         if (await this.accounts.isActive(e.userId)) payable.push(e);
       }
       if (payable.length === 0) throw new DomainError('invalid', 'no_payable_winners');
-      const byAddress = new Map<string, { amount: bigint; userIds: number[] }>();
-      for (const e of payable) {
-        const key = e.address.toLowerCase();
-        const leaf = byAddress.get(key) ?? { amount: 0n, userIds: [] };
-        leaf.amount += e.amountUnits;
-        leaf.userIds.push(e.userId);
-        byAddress.set(key, leaf);
-      }
-      const tree = buildPayoutTree(BigInt(campaignId), [...byAddress].map(([address, l]) => ({ address: address as Hex, amount: l.amount })));
-      await this.entitlements.setProofs(
-        campaignId,
-        payoutProofs(tree).flatMap((p) => byAddress.get(p.account.toLowerCase())!.userIds.map((userId) => ({ userId, proof: p.proof }))),
-      );
+      await this.entitlements.setPayout(campaignId, payable.map((e) => e.id));
       await this.distributions.upsertPrepared({
-        campaignId, chainId: this.env.REWARD_CHAIN_ID, contract: this.env.DISTRIBUTOR_ADDRESS?.toLowerCase() ?? null,
-        token: campaign.tokenAddress, root: tree.root, totalUnits: payable.reduce((s, e) => s + e.amountUnits, 0n),
-        deadline: campaign.claimDeadline,
+        campaignId, mint, treasury, totalUnits: payable.reduce((s, e) => s + e.amountUnits, 0n), deadline: campaign.claimDeadline,
       });
-      return this.view(campaignId);
     });
+    return this.view(campaignId);
   }
 
   /**
-   * The Safe says it funded the distribution. Believed only after reading the chain: the transaction succeeded and
-   * the contract holds exactly this tree (root, total, token, deadline). Otherwise the stored proofs would point at a
-   * root nobody can claim against.
+   * The admin says the treasury holds the money. Believed only after reading the treasury's balance of the reward
+   * mint on chain: it must cover what every funded distribution still owes plus this one, so two campaigns cannot
+   * count the same funds. Funding checks run one at a time.
    */
-  async markFunded(campaignId: number, txHash: string): Promise<PayoutView> {
-    const d = await this.distributions.find(campaignId);
-    if (!d) throw new DomainError('conflict', 'payout_not_prepared');
-    if (d.status === 'funded') throw new DomainError('conflict', 'payout_funded');
-    const contract = d.contract ?? this.env.DISTRIBUTOR_ADDRESS?.toLowerCase();
-    if (!contract) throw new DomainError('unavailable', 'contract_not_configured');
-    if (!this.chain.configured()) throw new DomainError('unavailable', 'reward_rpc_not_configured');
-    if (!(await this.chain.succeeded(d.chainId, txHash))) throw new DomainError('conflict', 'funding_tx_not_confirmed');
-    const onChain = await this.chain.read({ chainId: d.chainId, contract, id: BigInt(campaignId) });
-    const same = onChain
-      && onChain.root.toLowerCase() === d.root.toLowerCase()
-      && onChain.total === d.totalUnits
-      && onChain.token.toLowerCase() === d.token.toLowerCase()
-      && onChain.deadline === Math.floor(d.deadline.getTime() / 1000);
-    if (!same) throw new DomainError('conflict', 'funding_mismatch', { onChain: onChain ? { root: onChain.root, total: onChain.total.toString() } : null });
-    await this.distributions.markFunded(campaignId, txHash);
+  async checkFunding(campaignId: number): Promise<PayoutView> {
+    await this.transactor.run(async () => {
+      await this.distributions.lockFunding();
+      const d = await this.distributions.find(campaignId);
+      if (!d) throw new DomainError('conflict', 'payout_not_prepared');
+      if (d.status !== 'prepared') throw new DomainError('conflict', 'payout_funded');
+      const { treasury, mint } = this.chain.info();
+      if (!treasury) throw new DomainError('unavailable', 'treasury_not_configured');
+      if (treasury !== d.treasury || mint !== d.mint) throw new DomainError('conflict', 'treasury_changed');
+      let balance: bigint;
+      try {
+        balance = await this.chain.treasuryBalance();
+      } catch (error) {
+        this.log.warn(`treasury balance: ${error instanceof Error ? error.message : String(error)}`);
+        throw new DomainError('unavailable', 'chain_unavailable');
+      }
+      const required = (await this.distributions.outstandingFundedUnits()) + d.totalUnits;
+      if (balance < required) {
+        throw new DomainError('conflict', 'treasury_underfunded', {
+          balance: toTokens(balance), required: toTokens(required), missing: toTokens(required - balance),
+        });
+      }
+      await this.distributions.markFunded(campaignId, this.clock.now());
+    });
     return this.view(campaignId);
   }
 
@@ -129,18 +127,36 @@ export class PayoutAdmin {
     const [d, all] = await Promise.all([this.distributions.find(campaignId), this.entitlements.forCampaign(campaignId)]);
     const won = all.filter((e) => e.status === 'won');
     const payable = won.filter(isPayable);
-    if (!d) {
-      return { status: 'none', chainId: null, contract: null, token: null, root: null, totalUnits: null, total: null, winners: payable.length, excluded: won.length - payable.length, safeBatch: null };
+    const info = this.chain.info();
+    const inPayout = all.filter((e) => e.inPayout && e.status === 'won');
+    const claimed = inPayout.filter((e) => e.claimedAt);
+    // the balance is shown so the admin knows how much is still to send; the page works without it
+    let balance: bigint | null = null;
+    if (info.treasury) {
+      try {
+        balance = await this.chain.treasuryBalance();
+      } catch {
+        balance = null;
+      }
     }
-    const contract = d.contract ?? this.env.DISTRIBUTOR_ADDRESS?.toLowerCase() ?? null;
+    const outstanding = await this.distributions.outstandingFundedUnits();
+    const required = d?.status === 'prepared' ? outstanding + d.totalUnits : outstanding;
+    const total = amount(d ? d.totalUnits : null);
+    const bal = amount(balance);
+    const req = amount(required);
     return {
-      status: d.status, chainId: d.chainId, contract, token: d.token, root: d.root,
-      totalUnits: d.totalUnits.toString(), total: toTokens(d.totalUnits), winners: payable.length, excluded: won.length - payable.length,
-      // the Safe owners import this file in the Safe app, review it and sign: approve the distributor, then create it
-      safeBatch: contract && d.status === 'prepared' ? fundingBatch({
-        chainId: d.chainId, distributor: contract as Hex, token: d.token as Hex, distributionId: BigInt(campaignId),
-        root: d.root as Hex, total: d.totalUnits, deadline: Math.floor(d.deadline.getTime() / 1000), name: `Finorbit kampanya ${campaignId}`,
-      }) : null,
+      status: d?.status ?? 'none',
+      cluster: info.cluster as PayoutView['cluster'],
+      mint: d?.mint || info.mint,
+      treasury: d?.treasury || info.treasury,
+      totalUnits: total.units, total: total.tokens,
+      winners: d ? inPayout.length : payable.length,
+      excluded: won.length - (d ? inPayout.length : payable.length),
+      claimed: claimed.length,
+      claimedUnits: claimed.reduce((s, e) => s + e.amountUnits, 0n).toString(),
+      balanceUnits: bal.units, balance: bal.tokens,
+      requiredUnits: req.units, required: req.tokens,
+      fundedAt: d?.fundedAt?.toISOString() ?? null,
     };
   }
 }

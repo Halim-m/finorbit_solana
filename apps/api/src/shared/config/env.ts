@@ -44,11 +44,6 @@ const EnvSchema = z
   // CoinGecko API: a Pro/Analyst key goes to pro-api.coingecko.com, a Demo key to api.coingecko.com
   COINGECKO_API_KEY: unsetIfEmpty(z.string().min(10)),
   COINGECKO_API_PLAN: z.enum(['pro', 'demo']).default('pro'),
-  // reward chain (97 = BSC testnet, 56 = mainnet) and the deployed FinScopeDistributor; unset until the contract exists
-  REWARD_CHAIN_ID: z.coerce.number().int().positive().default(97),
-  DISTRIBUTOR_ADDRESS: z.string().regex(/^0x[0-9a-fA-F]{40}$/).optional(),
-  // an RPC on REWARD_CHAIN_ID: a funded payout is accepted only after the contract is read back from the chain
-  REWARD_RPC_URL: z.string().url().optional(),
   // one shared admin password, like the analytics panel's: signs in as the first ADMIN_EMAILS address.
   // Shorter than 16 characters = the password sign-in stays closed.
   ADMIN_PASSWORD: z.string().min(12).optional(),
@@ -92,10 +87,6 @@ const EnvSchema = z
   .refine((env) => !(env.APP_ENV === 'production' && env.DEMO_LOGIN === 'true'), {
     path: ['DEMO_LOGIN'],
     message: 'must not be enabled in production',
-  })
-  .refine((env) => !(env.APP_ENV === 'production' && env.DISTRIBUTOR_ADDRESS && !env.REWARD_RPC_URL), {
-    path: ['REWARD_RPC_URL'],
-    message: 'required in production once DISTRIBUTOR_ADDRESS is set',
   })
   .refine((env) => !(env.APP_ENV === 'production' && !env.TURNSTILE_SECRET), {
     path: ['TURNSTILE_SECRET'],
