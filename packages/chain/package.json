@@ -16,15 +16,18 @@
     "lint": "eslint src",
     "test": "vitest run"
   },
-  "dependencies": {
-    "@openzeppelin/merkle-tree": "^1.0.8",
-    "viem": "^2.57.13"
-  },
   "devDependencies": {
     "@finscope/config": "workspace:*",
     "@types/node": "^24.19.2",
     "eslint": "^10.14.0",
     "typescript": "~6.0.3",
     "vitest": "^5.0.5"
+  },
+  "dependencies": {
+    "@noble/curves": "^1.9.1",
+    "@openzeppelin/merkle-tree": "^1.0.8",
+    "@solana/web3.js": "^1.99.0",
+    "bs58": "^6.0.0",
+    "viem": "^2.57.13"
   }
 }

@@ -33,6 +33,17 @@ const EnvSchema = z
   GOOGLE_CLIENT_IDS: z.string().default(''),
   // Apple "aud": the app's bundle id (and a Services ID for web), comma-separated
   APPLE_AUDIENCES: z.string().default(''),
+  // Solana: the cluster everything runs on (rewards, sign-in, balances) and an RPC for it. devnet for the hackathon.
+  SOLANA_CLUSTER: z.enum(['mainnet-beta', 'devnet', 'testnet']).default('devnet'),
+  SOLANA_RPC_URL: z.string().url().default('https://api.devnet.solana.com'),
+  // the SPL mint rewards are paid in; unset = Circle's USDC for SOLANA_CLUSTER
+  REWARD_MINT: unsetIfEmpty(z.string().min(32).max(44)),
+  // the treasury that pays claims, as the JSON byte array `solana-keygen` writes (or base58). It only co-signs
+  // claim transfers; the winner signs too and pays the fee. Unset = claims are unavailable.
+  TREASURY_SECRET_KEY: unsetIfEmpty(z.string().min(32)),
+  // CoinGecko API: a Pro/Analyst key goes to pro-api.coingecko.com, a Demo key to api.coingecko.com
+  COINGECKO_API_KEY: unsetIfEmpty(z.string().min(10)),
+  COINGECKO_API_PLAN: z.enum(['pro', 'demo']).default('pro'),
   // reward chain (97 = BSC testnet, 56 = mainnet) and the deployed FinScopeDistributor; unset until the contract exists
   REWARD_CHAIN_ID: z.coerce.number().int().positive().default(97),
   DISTRIBUTOR_ADDRESS: z.string().regex(/^0x[0-9a-fA-F]{40}$/).optional(),
