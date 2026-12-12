@@ -35,6 +35,7 @@ export function SiteFooter() {
         <div className="foot-bottom">
           <span>© 2026 Finorbit</span>
           <span>{t("footTrust")}</span>
+          <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer">{t("footData")}</a>
         </div>
       </div>
     </footer>

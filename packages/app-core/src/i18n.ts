@@ -10,7 +10,7 @@ const D: Record<string, Entry> = {
   connectBtn: { tr: "Cüzdan Bağla", en: "Connect Wallet" },
   active: { tr: "aktif", en: "active" },
   paidOut: { tr: "dağıtıldı", en: "paid out" },
-  trustline: { tr: "saklamasız · parolasız · USDT ödül", en: "non-custodial · passwordless · USDT rewards" },
+  trustline: { tr: "saklamasız · parolasız · Solana'da USDC", en: "non-custodial · passwordless · USDC on Solana" },
   scanning: { tr: "cüzdan taranıyor…", en: "scanning wallet…" },
   tCampaigns: { tr: "Kampanyalar", en: "Campaigns" },
   tLeaderboard: { tr: "Liderlik", en: "Leaderboard" },
