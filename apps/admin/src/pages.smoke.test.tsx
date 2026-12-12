@@ -171,6 +171,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** Lets queries and renders finish: waits until the page stops changing for a few ticks (slow CI machines included). */
+async function settle(max = 200): Promise<void> {
+  let last = '';
+  let same = 0;
+  for (let i = 0; i < max && same < 12; i++) { // 12 ticks: longer than the 350 ms debounce of queries
+    await act(() => new Promise((r) => setTimeout(r, 40)));
+    const now = container.innerHTML;
+    same = now === last ? same + 1 : 0;
+    last = now;
+  }
+}
+
 async function show(hash: string): Promise<string> {
   history.replaceState(null, '', `/console/${hash}`);
   const client = new QueryClient({ defaultOptions: { queries: { retry: 0, refetchOnWindowFocus: false, refetchInterval: false } } });
@@ -178,7 +190,7 @@ async function show(hash: string): Promise<string> {
     root = createRoot(container);
     root.render(<QueryClientProvider client={client}><App /></QueryClientProvider>);
   });
-  for (let i = 0; i < 12; i++) await act(() => new Promise((r) => setTimeout(r, 40)));
+  await settle();
   return container.textContent ?? '';
 }
 
@@ -251,7 +263,7 @@ const byText = (sel: string, text: string) => [...container.querySelectorAll<HTM
 async function click(el: Element | undefined) {
   expect(el).toBeTruthy();
   await act(async () => { (el as HTMLElement).click(); });
-  for (let i = 0; i < 4; i++) await act(() => new Promise((r) => setTimeout(r, 40)));
+  await settle();
 }
 async function pick(el: Element | null | undefined, value: string) {
   expect(el).toBeTruthy();
@@ -260,7 +272,7 @@ async function pick(el: Element | null | undefined, value: string) {
     Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(el, value);
     el!.dispatchEvent(new Event(el instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }));
   });
-  for (let i = 0; i < 4; i++) await act(() => new Promise((r) => setTimeout(r, 40)));
+  await settle();
 }
 const sent = (path: RegExp) => (vi.mocked(fetch).mock.calls as [string, RequestInit?][]).filter(([u]) => path.test(u)).map(([, init]) => JSON.parse(String(init?.body ?? 'null')));
 
@@ -309,7 +321,7 @@ describe('interactions', () => {
     await click(byText('button', '+ Tier'));
     expect(container.textContent).toContain('Audience preview');
     await act(() => new Promise((r) => setTimeout(r, 700)));
-    for (let i = 0; i < 4; i++) await act(() => new Promise((r) => setTimeout(r, 40)));
+    await settle();
     expect(sent(/audience\/preview$/).at(-1)).toEqual({ tiers: [{ name: 'Tier 1', rewardPerUser: '10', maxWinners: 10, rule: { op: 'and', rules: [] } }] });
     expect(container.textContent).toContain('Eligible app accounts');
     expect(container.textContent).toContain('player1');
@@ -320,7 +332,7 @@ describe('interactions', () => {
     await click(byText('button', '+ Condition'));
     await pick(container.querySelector('.cond .num-input input'), '1000');
     await act(() => new Promise((r) => setTimeout(r, 500)));
-    for (let i = 0; i < 4; i++) await act(() => new Promise((r) => setTimeout(r, 40)));
+    await settle();
     expect(sent(/explain$/).at(-1)).toEqual({ rule: { op: 'and', rules: [{ metric: 'portfolio_usd', cmp: '>=', value: 1000 }] } });
     const explain = container.querySelector('.explain')?.textContent ?? '';
     expect(explain).toContain('Does not match');

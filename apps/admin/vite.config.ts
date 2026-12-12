@@ -9,5 +9,5 @@ export default defineConfig({
   resolve: { dedupe: ['react', 'react-dom'] },
   server: { proxy: { '/admin': 'http://localhost:8000', '/auth': 'http://localhost:8000' } },
   // the page smoke test renders React Query's provider: bundle it so it takes this app's React, as the build does
-  test: { server: { deps: { inline: ['@tanstack/react-query'] } } },
+  test: { testTimeout: 30_000, server: { deps: { inline: ['@tanstack/react-query'] } } },
 });
