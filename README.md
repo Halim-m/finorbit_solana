@@ -12,6 +12,10 @@ edition built for the [Long Tail hackathon](https://superteam.fun/earn/hackathon
 
 > Data provided by [CoinGecko](https://www.coingecko.com/).
 
+**Live demo: [solana.finorbit.app](https://solana.finorbit.app)** (rewards on Solana devnet). Sign in with a Solana
+wallet to play as yourself (a new account starts with the short intro quiz), or choose **Look around with a demo
+account** to see the campaigns straight away. The demo account is shared, so it is for browsing, not for winning.
+
 ## What was built for the hackathon
 
 Finorbit existed before 1 December 2026 as an EVM app: BSC, USDT, a Merkle distributor and wallet lists from our own
