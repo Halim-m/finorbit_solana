@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Put, Query, UseGuards } from '@nestjs/common';
 import { BoardInput, PutBoardScoresBody, type BoardList, type BoardRows, type BoardView } from '@finscope/contracts';
 import { ZodPipe } from '../../../shared/http/zod.pipe.js';
-import { AdminGuard, AuthGuard, CurrentUser, type AuthUser } from '../../identity/index.js';
+import { AdminGuard, AuthGuard, CurrentUser, JuryCanRead, type AuthUser } from '../../identity/index.js';
 import { Boards } from '../application/boards.js';
 
 @Controller('leaderboards')
@@ -26,6 +26,7 @@ export class BoardsAdminController {
   constructor(private readonly boards: Boards) {}
 
   @Get()
+  @JuryCanRead()
   list(): Promise<BoardList> {
     return this.boards.list(false);
   }

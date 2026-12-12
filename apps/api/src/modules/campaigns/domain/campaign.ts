@@ -4,8 +4,13 @@ export interface Localized {
 }
 
 export type CampaignStatus = 'draft' | 'published' | 'closed';
-/** list: who may play was frozen at publish. holding: whoever holds enough of the token when they join. */
-export type EligibilityRule = 'list' | 'holding';
+/**
+ * list: who may play was frozen at publish. holding: whoever holds enough of the token when they join. segment: each
+ * tier has a segment rule; at publish the app accounts matching it (first matching tier) are frozen into the list.
+ */
+export type EligibilityRule = 'list' | 'holding' | 'segment';
+/** eligible: listed only to accounts that may join it; all: listed to everyone (ineligible ones see why). */
+export type Audience = 'all' | 'eligible';
 export type Phase = 'upcoming' | 'open' | 'closed';
 
 export interface Tier {
@@ -16,6 +21,8 @@ export interface Tier {
   maxWinners: number;
   /** Holding campaigns: the USD value of the token needed for this tier (decimal string). */
   minHoldingUsd: string | null;
+  /** Segment campaigns: the segment rule tree this tier is for. */
+  rule: Record<string, unknown> | null;
 }
 
 export interface Question {
@@ -49,6 +56,7 @@ export interface Campaign {
   videoUrl: string | null;
   tokenAddress: string | null;
   eligibility: EligibilityRule;
+  audience: Audience;
   tiers: Tier[];
   questions: Question[];
   content: ContentSection[];
@@ -96,7 +104,9 @@ export function publishProblems(campaign: Campaign, eligibleCount: number, now: 
     if (campaign.tiers.some((t) => t.minHoldingUsd === null)) problems.push('holding_minimum_missing');
     return problems;
   }
-  if (eligibleCount === 0) problems.push('no_eligible_wallets');
+  if (campaign.eligibility === 'segment' && campaign.tiers.some((t) => t.rule === null)) problems.push('segment_rule_missing');
+  // a segment campaign's list is the accounts its rules matched at publish
+  if (eligibleCount === 0) problems.push(campaign.eligibility === 'segment' ? 'no_matching_accounts' : 'no_eligible_wallets');
   else if (eligibleAccounts === 0) problems.push('no_eligible_accounts');
   return problems;
 }

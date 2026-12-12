@@ -239,6 +239,20 @@
       "when": 1797085810468,
       "tag": "0033_elde_tutma_kosulu_ve_solana_gorevleri",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797104212854,
+      "tag": "0034_analitik",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797105496314,
+      "tag": "0035_kampanya_kitlesi_ve_kademe_kurali",
+      "breakpoints": true
     }
   ]
 }

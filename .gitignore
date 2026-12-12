@@ -34,6 +34,8 @@ __pycache__/
 
 # Müşteri verisi taşıyan çıktılar; ayrıntı services/analytics/.gitignore
 data/
+# ...ama API modüllerinin `data/` kaynak klasörleri (analitiğin veri yarısı) kod, veri değil
+!apps/api/src/modules/*/*/data/
 *_report.json
 *_dashboard.html
 

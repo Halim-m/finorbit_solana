@@ -3,6 +3,7 @@ import { sql } from 'drizzle-orm';
 import { DB, type Database } from '../../../shared/db/tokens.js';
 import type { InsightsReader } from '../ports/insights-reader.js';
 import { fromBaseUnits } from '@finscope/chain';
+import { JURY_EMAIL } from '../../identity/index.js';
 
 // rewards are USDC on Solana: 6 decimals
 const toTokens = (units: string) => fromBaseUnits(units);
@@ -149,5 +150,18 @@ export class PgInsightsReader implements InsightsReader {
       from core.wallet_proofs p join core.wallets w on w.id = p.wallet_id join core.users u on u.id = p.user_id
       where u.status = 'active' group by p.user_id, u.external_id, u.nickname order by p.user_id`));
     return result.map((r) => ({ userId: r.user_id, addresses: r.addresses, email: r.email, nickname: r.nickname }));
+  }
+
+  async appAccounts() {
+    const result = rows<{ user_id: number; nickname: string | null; addresses: string[] }>(await this.db.execute(sql`
+      select u.id::int as user_id, u.nickname,
+             coalesce(array_agg(w.address order by w.address) filter (where w.address is not null), '{}') as addresses
+      from core.users u
+      left join core.wallet_proofs p on p.user_id = u.id
+      left join core.wallets w on w.id = p.wallet_id
+      where u.status = 'active'
+        and not exists (select 1 from core.user_identities i where i.user_id = u.id and lower(i.email) = ${JURY_EMAIL})
+      group by u.id, u.nickname order by u.id`));
+    return result.map((r) => ({ userId: r.user_id, nickname: r.nickname, addresses: r.addresses }));
   }
 }

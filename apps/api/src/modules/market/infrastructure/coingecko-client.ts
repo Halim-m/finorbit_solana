@@ -1,10 +1,15 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ENV, type Env } from '../../../shared/config/env.js';
 import { DomainError } from '../../../shared/kernel/domain-error.js';
-import { decimalString, type CoinInfo, type Holder, type OnchainToken, type OnchainTokenInfo, type Pool, type PoolToken, type Trade, type WalletBalances, type WalletPnl } from '../domain/market.js';
-import type { MarketData } from '../ports/market-ports.js';
+import {
+  decimalString, type CoinInfo, type CursorPage, type Holder, type OnchainToken, type OnchainTokenInfo, type Pool, type PoolToken, type TimeWindow,
+  type TopTrader, type Trade, type WalletBalances, type WalletPnl, type WalletTrade, type WalletTransfer,
+} from '../domain/market.js';
+import type { MarketData, OnchainData } from '../ports/market-ports.js';
 
 const TIMEOUT_MS = 6_000;
+// a page of 300 wallet trades can take a while to build
+const PAGE_TIMEOUT_MS = 30_000;
 const PRICE_TTL = 60_000;
 const POOL_TTL = 120_000;
 const INFO_TTL = 600_000;
@@ -36,27 +41,78 @@ function trades(v: unknown): Pool['trades24h'] {
   return buys === null || sells === null ? null : { buys, sells, buyers: buyers ?? 0, sellers: sellers ?? 0 };
 }
 
+/** One JSON:API trade. */
+function tradeFrom(item: unknown, pool: string | null): WalletTrade {
+  const i = obj(item);
+  const a = obj(i['attributes']);
+  return {
+    id: String(i['id'] ?? ''),
+    txHash: String(a['tx_hash'] ?? ''),
+    at: String(a['block_timestamp'] ?? ''),
+    trader: String(a['tx_from_address'] ?? ''),
+    kind: a['kind'] === 'sell' ? ('sell' as const) : ('buy' as const),
+    fromMint: String(a['from_token_address'] ?? ''),
+    toMint: String(a['to_token_address'] ?? ''),
+    fromAmount: String(a['from_token_amount'] ?? '0'),
+    toAmount: String(a['to_token_amount'] ?? '0'),
+    volumeUsd: num(a['volume_in_usd']),
+    poolAddress: str(a['pool_address']) ?? pool,
+    dex: str(a['pool_dex']),
+  };
+}
+
 /** A JSON:API trade list, newest first. */
 function tradeList(json: unknown, pool: string | null): Trade[] {
   return arr(obj(json)['data']).map((item) => {
-    const a = obj(obj(item)['attributes']);
-    return {
-      txHash: String(a['tx_hash'] ?? ''),
-      at: String(a['block_timestamp'] ?? ''),
-      trader: String(a['tx_from_address'] ?? ''),
-      kind: a['kind'] === 'sell' ? ('sell' as const) : ('buy' as const),
-      fromMint: String(a['from_token_address'] ?? ''),
-      toMint: String(a['to_token_address'] ?? ''),
-      fromAmount: String(a['from_token_amount'] ?? '0'),
-      toAmount: String(a['to_token_amount'] ?? '0'),
-      volumeUsd: num(a['volume_in_usd']),
-      poolAddress: str(a['pool_address']) ?? pool,
-      dex: str(a['pool_dex']),
-    };
+    const { id: _id, ...trade } = tradeFrom(item, pool);
+    return trade;
   }).filter((t) => t.txHash !== '' && t.trader !== '').sort((x, y) => y.at.localeCompare(x.at));
 }
 
+/** A token's onchain attributes (single token or a `multi` item). */
+function tokenFrom(attributes: unknown, mint: string): OnchainToken {
+  const a = obj(attributes);
+  return {
+    mint: String(a['address'] ?? mint),
+    name: String(a['name'] ?? ''),
+    symbol: String(a['symbol'] ?? ''),
+    decimals: num(a['decimals']) ?? 0,
+    imageUrl: str(a['image_url']) && !String(a['image_url']).includes('missing') ? str(a['image_url']) : null,
+    coinId: str(a['coingecko_coin_id']),
+    priceUsd: num(a['price_usd']),
+    fdvUsd: num(a['fdv_usd']),
+    marketCapUsd: num(a['market_cap_usd']),
+    volume24hUsd: num(obj(a['volume_usd'])['h24']),
+    liquidityUsd: num(a['total_reserve_in_usd']),
+  };
+}
+
+/** `balance`, or `balance_raw / 10^decimals` when CoinGecko could not resolve the token. */
+function wholeAmount(amount: unknown, raw: unknown, decimals: unknown): string {
+  const given = str(amount);
+  if (given !== null) return given;
+  const units = String(raw ?? '0');
+  const d = num(decimals) ?? 0;
+  if (!/^\d+$/.test(units)) return '0';
+  const padded = units.padStart(d + 1, '0');
+  const whole = padded.slice(0, padded.length - d);
+  const fraction = padded.slice(padded.length - d).replace(/0+$/, '');
+  return fraction ? `${whole}.${fraction}` : whole;
+}
+
+/** CoinGecko's minute-precision date: `YYYY-MM-DDTHH:MM` (UTC). */
+const minute = (d: Date) => d.toISOString().slice(0, 16);
+const nextCursor = (json: unknown): string | null => str(obj(obj(json)['meta'])['next_cursor']);
+
 class NotFound extends Error {}
+
+/** A failed call, as callers see it (`market_unavailable`); the status stays here for retries and job logs. */
+class CallFailed extends DomainError {
+  constructor(readonly status: number, readonly retryAfter: number | null, reason: string | null) {
+    super('unavailable', 'market_unavailable');
+    this.message = `market_unavailable (${status ? `status ${status}` : 'no answer'}${reason ? `: ${reason}` : ''})`;
+  }
+}
 
 /**
  * CoinGecko's REST API (Pro: pro-api.coingecko.com + x-cg-pro-api-key; Demo: api.coingecko.com + x-cg-demo-api-key).
@@ -64,13 +120,13 @@ class NotFound extends Error {}
  * call, and a failure is remembered briefly so an outage is not hammered. The key never leaves this process.
  */
 @Injectable()
-export class CoinGeckoClient implements MarketData {
-  private readonly logger = new Logger('CoinGecko');
+export class CoinGeckoClient implements MarketData, OnchainData {
+  protected readonly logger = new Logger('CoinGecko');
   private readonly cache = new Map<string, { until: number; value: Promise<unknown> }>();
   private readonly base: string;
   private readonly header: string;
 
-  constructor(@Inject(ENV) private readonly env: Env) {
+  constructor(@Inject(ENV) protected readonly env: Env) {
     const pro = env.COINGECKO_API_PLAN === 'pro';
     this.base = pro ? 'https://pro-api.coingecko.com/api/v3' : 'https://api.coingecko.com/api/v3';
     this.header = pro ? 'x-cg-pro-api-key' : 'x-cg-demo-api-key';
@@ -84,7 +140,7 @@ export class CoinGeckoClient implements MarketData {
       for (const [key, entry] of this.cache) if (entry.until <= now) this.cache.delete(key);
       if (this.cache.size >= MAX_ENTRIES) this.cache.clear();
     }
-    const value = this.fetch(path);
+    const value = this.request(path);
     this.cache.set(path, { until: now + ttl, value });
     // a "not found" is an answer and stays cached; any other failure only briefly
     value.catch((e: unknown) => {
@@ -93,25 +149,38 @@ export class CoinGeckoClient implements MarketData {
     return value;
   }
 
-  private async fetch(path: string): Promise<unknown> {
+  /** One HTTP call; 404 is NotFound, any other failure DomainError('unavailable') with the status when there was one. */
+  protected async request(path: string, timeoutMs = TIMEOUT_MS): Promise<unknown> {
     const key = this.env.COINGECKO_API_KEY;
     if (!key) throw new DomainError('unavailable', 'market_unavailable');
     let response: Response;
     try {
       response = await fetch(`${this.base}${path}`, {
         headers: { accept: 'application/json', [this.header]: key },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (e) {
       this.logger.warn(`request failed: ${path.split('?')[0]} (${(e as Error).name})`);
-      throw new DomainError('unavailable', 'market_unavailable');
+      throw new CallFailed(0, null, null);
     }
     if (response.status === 404) throw new NotFound(path);
     if (!response.ok) {
       this.logger.warn(`status ${response.status}: ${path.split('?')[0]}`);
-      throw new DomainError('unavailable', 'market_unavailable');
+      // CoinGecko says why it refused a request (a bad range or cursor); never anything secret
+      const reason = response.status === 400 ? str(obj(obj(await response.json().catch(() => ({})))['status'])['error_message']) : null;
+      throw new CallFailed(response.status, num(response.headers.get('retry-after')), reason);
     }
     return response.json();
+  }
+
+  /** Uncached: answers too big or too fresh to keep (wallet pages). Not found → null. */
+  private async fresh<T>(path: string, map: (json: unknown) => T): Promise<T | null> {
+    try {
+      return map(await this.request(path, PAGE_TIMEOUT_MS));
+    } catch (e) {
+      if (e instanceof NotFound) return null;
+      throw e;
+    }
   }
 
   /** Not found → null; everything else propagates. */
@@ -164,22 +233,7 @@ export class CoinGeckoClient implements MarketData {
   }
 
   token(mint: string): Promise<OnchainToken | null> {
-    return this.maybe(`/onchain/networks/solana/tokens/${mint}`, PRICE_TTL, (json) => {
-      const a = obj(obj(obj(json)['data'])['attributes']);
-      return {
-        mint: String(a['address'] ?? mint),
-        name: String(a['name'] ?? ''),
-        symbol: String(a['symbol'] ?? ''),
-        decimals: num(a['decimals']) ?? 0,
-        imageUrl: str(a['image_url']) && !String(a['image_url']).includes('missing') ? str(a['image_url']) : null,
-        coinId: str(a['coingecko_coin_id']),
-        priceUsd: num(a['price_usd']),
-        fdvUsd: num(a['fdv_usd']),
-        marketCapUsd: num(a['market_cap_usd']),
-        volume24hUsd: num(obj(a['volume_usd'])['h24']),
-        liquidityUsd: num(a['total_reserve_in_usd']),
-      };
-    });
+    return this.maybe(`/onchain/networks/solana/tokens/${mint}`, PRICE_TTL, (json) => tokenFrom(obj(obj(json)['data'])['attributes'], mint));
   }
 
   tokenInfo(mint: string): Promise<OnchainTokenInfo | null> {
@@ -231,8 +285,8 @@ export class CoinGeckoClient implements MarketData {
     return prices;
   }
 
-  async topHolders(mint: string): Promise<Holder[]> {
-    const json = await this.maybe(`/onchain/networks/solana/tokens/${mint}/top_holders`, INFO_TTL, (j) => j);
+  async topHolders(mint: string, count?: number): Promise<Holder[]> {
+    const json = await this.maybe(`/onchain/networks/solana/tokens/${mint}/top_holders${count ? `?holders=${count}` : ''}`, INFO_TTL, (j) => j);
     return arr(obj(obj(obj(json)['data'])['attributes'])['holders']).map((h) => {
       const r = obj(h);
       return {
@@ -270,52 +324,86 @@ export class CoinGeckoClient implements MarketData {
   }
 
   walletBalances(address: string): Promise<WalletBalances | null> {
-    return this.maybe(`/onchain/wallets/${address}/balances?networks=solana&sort=value_usd_desc&per_page=50`, PRICE_TTL, (json) => {
-      const a = obj(obj(obj(json)['data'])['attributes']);
-      return {
-        totalValueUsd: num(a['total_value_usd']) ?? 0,
-        holdingsCount: num(a['total_holdings']) ?? 0,
-        holdings: arr(a['balances']).map((b) => {
-          const h = obj(b);
-          return {
-            mint: String(h['address'] ?? ''),
-            native: h['token_type'] === 'native',
-            name: String(h['name'] ?? ''),
-            symbol: String(h['symbol'] ?? ''),
-            coinId: str(h['coingecko_coin_id']),
-            balance: String(h['balance'] ?? '0'),
-            priceUsd: num(h['price_usd']),
-            valueUsd: num(h['value_usd']),
-            change24hPct: num(h['h24_price_change_percentage']),
-            liquidityUsd: num(h['total_reserve_in_usd']),
-          };
-        }).filter((h) => h.mint !== ''),
-      };
-    });
+    return this.maybe(`/onchain/wallets/${address}/balances?networks=solana&sort=value_usd_desc&per_page=50`, PRICE_TTL, balancesFrom);
   }
 
   walletPnl(address: string): Promise<WalletPnl | null> {
-    return this.maybe(`/onchain/wallets/${address}/pnl?networks=solana&per_page=100`, INFO_TTL, (json) => {
-      const a = obj(obj(obj(json)['data'])['attributes']);
-      return {
-        realizedUsd: num(a['total_realized_pnl_usd']),
-        unrealizedUsd: num(a['total_unrealized_pnl_usd']),
-        tokensTraded: num(a['total_tokens']),
-        tokens: arr(a['token_stats']).map((t) => {
-          const s = obj(t);
-          return {
-            mint: String(s['address'] ?? ''), name: String(s['name'] ?? ''), symbol: String(s['symbol'] ?? ''),
-            realizedUsd: num(s['realized_pnl_usd']), unrealizedUsd: num(s['unrealized_pnl_usd']),
-            buys: num(s['total_buy_count']) ?? 0, sells: num(s['total_sell_count']) ?? 0,
-            boughtUsd: num(s['total_buy_usd']), soldUsd: num(s['total_sell_usd']),
-          };
-        }).filter((t) => t.mint !== ''),
-      };
-    });
+    return this.maybe(`/onchain/wallets/${address}/pnl?networks=solana&per_page=100`, INFO_TTL, pnlFrom);
   }
 
   async walletTrades(address: string): Promise<Trade[]> {
     return tradeList(await this.maybe(`/onchain/networks/solana/wallets/${address}/trades?per_page=100`, PRICE_TTL, (j) => j), null);
+  }
+
+  // ---------- onchain data for the analytics jobs (OnchainData) ----------
+
+  async walletTradesPage(address: string, window: TimeWindow, cursor: string | null): Promise<CursorPage<WalletTrade>> {
+    const q = `from=${minute(window.from)}&to=${minute(window.to)}&per_page=300${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+    const json = await this.fresh(`/onchain/networks/solana/wallets/${address}/trades?${q}`, (j) => j);
+    const items = arr(obj(json)['data']).map((item) => tradeFrom(item, null)).filter((t) => t.id !== '' && t.txHash !== '' && t.at !== '');
+    return { items, nextCursor: json ? nextCursor(json) : null };
+  }
+
+  async walletTransfersPage(address: string, window: TimeWindow, cursor: string | null): Promise<CursorPage<WalletTransfer>> {
+    const q = `from=${minute(window.from)}&to=${minute(window.to)}&per_page=300${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+    const json = await this.fresh(`/onchain/networks/solana/wallets/${address}/transfers?${q}`, (j) => j);
+    const items = arr(obj(json)['data']).map((item): WalletTransfer => {
+      const i = obj(item);
+      const a = obj(i['attributes']);
+      const direction = a['direction'] === 'out' ? ('out' as const) : ('in' as const);
+      return {
+        id: String(i['id'] ?? ''),
+        txHash: String(a['tx_hash'] ?? ''),
+        at: String(a['block_timestamp'] ?? ''),
+        direction,
+        mint: String(a['token_address'] ?? ''),
+        amount: wholeAmount(a['amount'], a['amount_raw'], a['decimals']),
+        counterparty: str(direction === 'in' ? a['from_address'] : a['to_address']),
+        name: String(a['name'] ?? ''),
+        symbol: String(a['symbol'] ?? ''),
+        decimals: num(a['decimals']),
+      };
+    }).filter((t) => t.id !== '' && t.txHash !== '' && t.at !== '' && t.mint !== '');
+    return { items, nextCursor: json ? nextCursor(json) : null };
+  }
+
+  walletPnlPage(address: string, page: number): Promise<WalletPnl | null> {
+    return this.fresh(`/onchain/wallets/${address}/pnl?networks=solana&per_page=300&page=${page}`, pnlFrom);
+  }
+
+  walletHoldingsPage(address: string, page: number): Promise<WalletBalances | null> {
+    return this.fresh(`/onchain/wallets/${address}/balances?networks=solana&sort=value_usd_desc&per_page=100&page=${page}`, balancesFrom);
+  }
+
+  async tokensMulti(mints: string[]): Promise<OnchainToken[]> {
+    const unique = [...new Set(mints)];
+    const out: OnchainToken[] = [];
+    for (let i = 0; i < unique.length; i += 30) {
+      const batch = unique.slice(i, i + 30);
+      const json = await this.fresh(`/onchain/networks/solana/tokens/multi/${batch.join(',')}`, (j) => j);
+      for (const item of arr(obj(json)['data'])) {
+        const token = tokenFrom(obj(item)['attributes'], stripNetwork(obj(item)['id']));
+        if (token.mint) out.push(token);
+      }
+    }
+    return out;
+  }
+
+  async topTraders(mint: string, count: number): Promise<TopTrader[]> {
+    const json = await this.maybe(`/onchain/networks/solana/tokens/${mint}/top_traders?traders=${count}&include_address_label=true`, INFO_TTL, (j) => j);
+    return arr(obj(obj(obj(json)['data'])['attributes'])['traders']).map((t) => {
+      const r = obj(t);
+      return {
+        address: String(r['address'] ?? ''),
+        label: str(r['label']) ?? str(r['name']),
+        type: str(r['type']),
+        buys: num(r['total_buy_count']) ?? 0,
+        sells: num(r['total_sell_count']) ?? 0,
+        realizedUsd: num(r['realized_pnl_usd']),
+        boughtUsd: num(r['total_buy_usd']),
+        soldUsd: num(r['total_sell_usd']),
+      };
+    }).filter((t) => t.address !== '');
   }
 
   /** A JSON:API pool list with its `included` tokens and DEXes. */
@@ -355,5 +443,79 @@ export class CoinGeckoClient implements MarketData {
         baseToken: tokens.get(baseId) ?? null,
       };
     });
+  }
+}
+
+function balancesFrom(json: unknown): WalletBalances {
+  const a = obj(obj(obj(json)['data'])['attributes']);
+  return {
+    totalValueUsd: num(a['total_value_usd']) ?? 0,
+    holdingsCount: num(a['total_holdings']) ?? 0,
+    holdings: arr(a['balances']).map((b) => {
+      const h = obj(b);
+      return {
+        mint: String(h['address'] ?? ''),
+        native: h['token_type'] === 'native',
+        name: String(h['name'] ?? ''),
+        symbol: String(h['symbol'] ?? ''),
+        coinId: str(h['coingecko_coin_id']),
+        balance: wholeAmount(h['balance'], h['balance_raw'], h['decimals']),
+        priceUsd: num(h['price_usd']),
+        valueUsd: num(h['value_usd']),
+        change24hPct: num(h['h24_price_change_percentage']),
+        liquidityUsd: num(h['total_reserve_in_usd']),
+      };
+    }).filter((h) => h.mint !== ''),
+  };
+}
+
+function pnlFrom(json: unknown): WalletPnl {
+  const a = obj(obj(obj(json)['data'])['attributes']);
+  return {
+    realizedUsd: num(a['total_realized_pnl_usd']),
+    unrealizedUsd: num(a['total_unrealized_pnl_usd']),
+    tokensTraded: num(a['total_tokens']),
+    tokens: arr(a['token_stats']).map((t) => {
+      const s = obj(t);
+      return {
+        mint: String(s['address'] ?? ''), name: String(s['name'] ?? ''), symbol: String(s['symbol'] ?? ''),
+        realizedUsd: num(s['realized_pnl_usd']), unrealizedUsd: num(s['unrealized_pnl_usd']),
+        buys: num(s['total_buy_count']) ?? 0, sells: num(s['total_sell_count']) ?? 0,
+        boughtUsd: num(s['total_buy_usd']), soldUsd: num(s['total_sell_usd']),
+      };
+    }).filter((t) => t.mint !== ''),
+  };
+}
+
+const PACE_MS = 170; // ~350 calls a minute: the Analyst plan allows 500, the app's own requests need the rest
+const RETRIES = [2_000, 5_000, 12_000];
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * The client the analytics jobs use: every call waits its turn (a steady pace under the plan's rate limit, however
+ * many workers ask) and a 429, a 5xx or a timeout is retried after a pause (CoinGecko's Retry-After when it sends one).
+ */
+@Injectable()
+export class PacedCoinGeckoClient extends CoinGeckoClient {
+  private nextSlot = 0;
+
+  private async turn(): Promise<void> {
+    const now = Date.now();
+    const at = Math.max(now, this.nextSlot);
+    this.nextSlot = at + PACE_MS;
+    if (at > now) await sleep(at - now);
+  }
+
+  protected override async request(path: string, timeoutMs?: number): Promise<unknown> {
+    for (let attempt = 0; ; attempt++) {
+      await this.turn();
+      try {
+        return await super.request(path, timeoutMs);
+      } catch (e) {
+        const retryable = e instanceof CallFailed && (e.status === 0 || e.status === 429 || e.status >= 500);
+        if (!retryable || attempt >= RETRIES.length) throw e;
+        await sleep(Math.min(30_000, Math.max(RETRIES[attempt]!, (e.retryAfter ?? 0) * 1000)));
+      }
+    }
   }
 }

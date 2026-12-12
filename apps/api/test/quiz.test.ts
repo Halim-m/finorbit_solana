@@ -50,7 +50,7 @@ beforeAll(async () => {
 async function createAndPublish(input: Partial<CampaignInput> & { eligible?: EligibilityEntry[] }) {
   const { eligible, ...rest } = input;
   const body: CampaignInput = {
-    title: text('Campaign'), isOnboarding: false, penaltySeconds: 30, questions: QUESTIONS, content: [], eligibility: 'list',
+    title: text('Campaign'), isOnboarding: false, penaltySeconds: 30, questions: QUESTIONS, content: [], eligibility: 'list', audience: 'all',
     tiers: [{ name: 'Gold', rewardPerUser: '10', maxWinners: 5 }],
     opensAt: new Date(Date.now() - 60_000).toISOString(),
     closesAt: new Date(Date.now() + 3_600_000).toISOString(),

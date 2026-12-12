@@ -35,7 +35,8 @@ describe('profile summary', () => {
     expect((await flow.api('GET', '/me/profile-summary', who.token)).json().summary).toMatchObject({ size: 'fish', tags: ['Aktif trader'], suggestions: [{ campaignId: 7 }] });
     expect((await flow.api('GET', '/me/profile-summary', other.accessToken)).json()).toEqual({ summary: null });
     // a summary for an account that does not exist is dropped, not stored
-    expect((await pool.query('select count(*)::int as n from core.profile_summaries')).rows[0].n).toBe(1);
+    // (other test files share the database, so only these two accounts are counted)
+    expect((await pool.query('select user_id::int as id from core.profile_summaries where user_id = any($1::bigint[]) order by 1', [[who.user.id, 999_999]])).rows).toEqual([{ id: who.user.id }]);
 
     // a second batch replaces the first
     await flow.api('PUT', '/admin/profile-summaries', admin.accessToken, { items: [{ userId: who.user.id, summary: summary({ size: 'dolphin' }) }] });

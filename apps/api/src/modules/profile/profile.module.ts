@@ -9,5 +9,6 @@ import { PROFILE_REPOSITORY } from './ports/profile-repository.js';
   imports: [IdentityModule],
   controllers: [ProfileController, ProfileAdminController],
   providers: [ProfileService, { provide: PROFILE_REPOSITORY, useClass: DrizzleProfileRepository }],
+  exports: [ProfileService],
 })
 export class ProfileModule {}

@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { holdingTier, phaseOf, publishProblems, type Campaign, type Tier } from './campaign.js';
 
+const BONK_MINT = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+
 const text = { tr: 'a', en: 'a' };
 const base: Campaign = {
   id: 1, title: text, blurb: null, sponsor: null, isOnboarding: false, status: 'draft',
   opensAt: new Date('2026-12-01T10:00:00Z'), closesAt: new Date('2026-12-01T11:00:00Z'),
   claimDeadline: new Date('2026-12-31T00:00:00Z'), publishedAt: null, penaltySeconds: 30,
-  coverUrl: null, videoUrl: null, tokenAddress: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', eligibility: 'list',
-  tiers: [{ id: 1, position: 0, name: 'Gold', rewardPerUser: '10', maxWinners: 5, minHoldingUsd: null }],
+  coverUrl: null, videoUrl: null, tokenAddress: BONK_MINT, eligibility: 'list', audience: 'all',
+  tiers: [{ id: 1, position: 0, name: 'Gold', rewardPerUser: '10', maxWinners: 5, minHoldingUsd: null, rule: null }],
   questions: [{ id: 1, position: 0, prompt: text, options: [text, text], correctIndex: 1 }],
   content: [],
 };
@@ -60,8 +62,8 @@ describe('phaseOf', () => {
 
 describe('holding campaigns', () => {
   const tiers: Tier[] = [
-    { id: 1, position: 0, name: 'Whale', rewardPerUser: '20', maxWinners: 5, minHoldingUsd: '1000' },
-    { id: 2, position: 1, name: 'Holder', rewardPerUser: '5', maxWinners: 50, minHoldingUsd: '10' },
+    { id: 1, position: 0, name: 'Whale', rewardPerUser: '20', maxWinners: 5, minHoldingUsd: '1000', rule: null },
+    { id: 2, position: 1, name: 'Holder', rewardPerUser: '5', maxWinners: 50, minHoldingUsd: '10', rule: null },
   ];
   const holding: Campaign = { ...base, eligibility: 'holding', tiers };
 
@@ -77,5 +79,16 @@ describe('holding campaigns', () => {
     expect(holdingTier(tiers, '1000.000001')?.name).toBe('Whale');
     // order in the list does not matter
     expect(holdingTier([...tiers].reverse(), '5000')?.name).toBe('Whale');
+  });
+});
+
+describe('segment campaigns', () => {
+  const rule = { op: 'and', negate: false, rules: [{ metric: 'tx_count', cmp: '>=', value: 1, param: null }] };
+  const segment: Campaign = { ...base, eligibility: 'segment', tiers: [{ ...base.tiers[0]!, rule }] };
+
+  it('publishes the accounts its rules matched, and needs a rule on every tier', () => {
+    expect(publishProblems(segment, 3, now)).toEqual([]);
+    expect(publishProblems(segment, 0, now, 0)).toEqual(['no_matching_accounts']);
+    expect(publishProblems({ ...segment, tiers: [{ ...segment.tiers[0]!, rule: null }] }, 3, now)).toEqual(['segment_rule_missing']);
   });
 });

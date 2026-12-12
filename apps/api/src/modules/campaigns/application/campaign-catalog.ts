@@ -48,6 +48,11 @@ export class CampaignCatalog {
     return this.campaigns.findEligibleTier(campaignId, userId);
   }
 
+  /** Every account frozen into the campaign at publish (the analytics' profile suggestions skip them). */
+  eligibleAccounts(campaignId: number): Promise<number[]> {
+    return this.campaigns.eligibleAccounts(campaignId);
+  }
+
   claimSlot(tierId: number): Promise<number | null> {
     return this.campaigns.claimSlot(tierId);
   }

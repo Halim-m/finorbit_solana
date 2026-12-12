@@ -150,7 +150,17 @@ export class MarketService {
    * the others added.
    */
   async activeWallets(): Promise<ActiveWallets> {
-    const pools = distinctBaseTokens(await this.market.trendingPools()).slice(0, 8);
+    return { wallets: await this.activeTraders(ACTIVE_WALLETS, { maxChecks: MAX_WALLET_CHECKS, fill: true }), ...this.attribution() };
+  }
+
+  /**
+   * Up to `limit` wallets trading Solana's trending pools now, chosen as for `activeWallets`. `fill` tops a short list
+   * up with wallets that were not checked; without it only checked, bot-free wallets come back (the analytics
+   * population wants people, not a full list).
+   */
+  async activeTraders(limit: number, options: { maxChecks?: number; fill?: boolean; pools?: number } = {}): Promise<ActiveWallets['wallets']> {
+    const maxChecks = options.maxChecks ?? limit * 3;
+    const pools = distinctBaseTokens(await this.market.trendingPools()).slice(0, options.pools ?? 8);
     const lists = await Promise.all(pools.map((p) => this.market.poolTrades(p.address).catch(() => [] as Trade[])));
     const seen = new Map<string, number>();
     for (const t of lists.flat()) seen.set(t.trader, (seen.get(t.trader) ?? 0) + 1);
@@ -171,23 +181,25 @@ export class MarketService {
     const now = this.clock.now();
     const people: ActiveWallets['wallets'] = [];
     const checked = new Set<string>();
-    for (let i = 0; i < Math.min(candidates.length, MAX_WALLET_CHECKS) && people.length < ACTIVE_WALLETS; i += CHECK_BATCH) {
-      const batch = candidates.slice(i, i + CHECK_BATCH);
+    for (let i = 0; i < Math.min(candidates.length, maxChecks) && people.length < limit; i += CHECK_BATCH) {
+      const batch = candidates.slice(i, Math.min(i + CHECK_BATCH, maxChecks));
       const bots = await Promise.all(batch.map(async (w) => {
         const trades = await this.market.walletTrades(w.address).catch(() => null);
         return trades !== null && looksLikeBot(walletActivity(trades, now));
       }));
       batch.forEach((w, j) => {
         checked.add(w.address);
-        if (!bots[j] && people.length < ACTIVE_WALLETS) people.push(w);
+        if (!bots[j] && people.length < limit) people.push(w);
       });
     }
     // too few people found: fill with the rest rather than show a short list
-    for (const w of candidates) {
-      if (people.length >= ACTIVE_WALLETS) break;
-      if (!checked.has(w.address)) people.push(w);
+    if (options.fill) {
+      for (const w of candidates) {
+        if (people.length >= limit) break;
+        if (!checked.has(w.address)) people.push(w);
+      }
     }
-    return { wallets: people, ...this.attribution() };
+    return people;
   }
 
   /** A Solana mint as given, or the Solana mint of a CoinGecko coin id. */

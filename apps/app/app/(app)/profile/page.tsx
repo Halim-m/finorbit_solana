@@ -11,10 +11,13 @@ import { useApp } from "@/lib/app-context";
 const CATEGORY: Record<string, [string, string]> = {
   ai: ["AI", "AI"], defi: ["DeFi", "DeFi"], gaming: ["Oyun", "Gaming"], stablecoin: ["Stablecoin", "Stablecoin"], nft: ["NFT", "NFT"],
   meme: ["Meme", "Meme"], rwa: ["RWA", "RWA"], infrastructure: ["Altyapı", "Infrastructure"], layer1: ["Layer-1", "Layer-1"], layer2: ["Layer-2", "Layer-2"],
+  lst: ["Likit staking", "Liquid staking"], depin: ["DePIN", "DePIN"], l1: ["Layer-1", "Layer-1"],
 };
 const TAG_EN: Record<string, string> = {
   "Aktif trader": "Active trader", "DeFi kullanıcısı": "DeFi user", "Uzun vadeci": "Long-term holder", "NFT koleksiyoncusu": "NFT collector", "Çok ağlı": "Multichain", "AI meraklısı": "AI enthusiast",
 };
+// the Solana analytics writes its tags in English
+const TAG_TR: Record<string, string> = Object.fromEntries(Object.entries(TAG_EN).map(([tr, en]) => [en, tr]));
 const SIZE: Record<string, [string, string]> = { shrimp: ["Karides", "Shrimp"], fish: ["Balık", "Fish"], dolphin: ["Yunus", "Dolphin"], whale: ["Balina", "Whale"] };
 // "%10–20" -> 15 (the bar sits in the middle of its range)
 const barWidth = (band: string) => { const m = /(\d+)\D+(\d+)/.exec(band); return m ? (Number(m[1]) + Number(m[2])) / 2 : band.startsWith("<") ? 5 : 50; };
@@ -34,7 +37,7 @@ export default function ProfilePage() {
         {q.data && !s && <div className="empty"><h3>{t("profilePending")}</h3><p className="muted" style={{ maxWidth: 360 }}>{t("profilePendingBody")}</p></div>}
         {s && (
           <>
-            {s.tags.length > 0 && <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>{s.tags.map((g) => <span key={g} className="tag y">{lang === "tr" ? g : (TAG_EN[g] ?? g)}</span>)}</div>}
+            {s.tags.length > 0 && <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>{s.tags.map((g) => <span key={g} className="tag y">{lang === "tr" ? (TAG_TR[g] ?? g) : (TAG_EN[g] ?? g)}</span>)}</div>}
             <div className="split" style={{ "--split": "minmax(0,1.3fr) minmax(280px,1fr)" } as CSSProperties}>
               <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 <section className="card flat" style={{ display: "flex", flexDirection: "column", gap: 12 }}>

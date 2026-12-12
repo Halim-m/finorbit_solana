@@ -171,6 +171,52 @@ export interface Trade {
   dex: string | null;
 }
 
+/** One of a wallet's DEX trades (`/onchain/networks/solana/wallets/{w}/trades`), with CoinGecko's own id. */
+export interface WalletTrade extends Trade {
+  id: string;
+}
+
+/** A token transfer in or out of a wallet (`…/wallets/{w}/transfers`); native SOL included, swap legs too. */
+export interface WalletTransfer {
+  id: string;
+  txHash: string;
+  at: string;
+  direction: 'in' | 'out';
+  mint: string;
+  /** Whole tokens. */
+  amount: string;
+  /** The other side: the sender of an incoming transfer, the receiver of an outgoing one. */
+  counterparty: string | null;
+  name: string;
+  symbol: string;
+  decimals: number | null;
+}
+
+/** A page of a cursor-paged list; `nextCursor` null on the last page. */
+export interface CursorPage<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
+/** Both ends included, at minute precision; at most 30 days apart and never in the future (CoinGecko refuses both). */
+export interface TimeWindow {
+  from: Date;
+  to: Date;
+}
+
+/** A top trader of a token (`/onchain/networks/solana/tokens/{mint}/top_traders`). */
+export interface TopTrader {
+  address: string;
+  /** CoinGecko's address label and type (exchange, bot, ...), when it knows one. */
+  label: string | null;
+  type: string | null;
+  buys: number;
+  sells: number;
+  realizedUsd: number | null;
+  boughtUsd: number | null;
+  soldUsd: number | null;
+}
+
 /** Raw token balance of some wallets for one mint. */
 export interface TokenBalance {
   units: bigint;

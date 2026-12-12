@@ -34,7 +34,8 @@ export const campaigns = core.table(
     coverUrl: text(),
     videoUrl: text(),
     tokenAddress: text(), // the token's Solana mint, as given (base58 is case-sensitive)
-    eligibility: text().notNull().default('list'), // list | holding
+    eligibility: text().notNull().default('list'), // list | holding | segment
+    audience: text().notNull().default('all'), // all | eligible: who the campaign is listed to
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -56,6 +57,8 @@ export const campaignTiers = core.table(
     maxWinners: integer().notNull(),
     // holding campaigns: the USD value of the token a joiner needs for this tier
     minHoldingUsd: numeric({ precision: 24, scale: 6 }),
+    // segment campaigns: the segment rule tree of this tier (checked by the analytics' segment engine)
+    rule: jsonb().$type<Record<string, unknown>>(),
   },
   (t) => [index().on(t.campaignId, t.position)],
 );

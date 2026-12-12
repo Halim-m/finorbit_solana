@@ -1,4 +1,11 @@
-import { ActiveWallets, AdminCampaign, AdminCampaignList, AdminWhoami, CampaignInput, WalletAnalysis, HolderList, PayoutView, SessionResponse, TokenAnalysis, TokenPair, WinnersResponse, type EligibilityInput, type FromCoinGeckoBody } from '@finscope/contracts';
+import {
+  ActiveWallets, AdminCampaign, AdminCampaignList, AdminSupportList, AdminTask, AdminTaskList, AdminWhoami, AnalyticsCatalog, AnalyticsOverview,
+  AudiencePreview, BoardList, BoardView, CampaignInput, DataPage, ExplainResult, HolderList, JobList, JobRun, PayoutView, PeopleGroupResult,
+  PeopleQueryResult, PersonActivity, PersonDetail, RuleFormatResult, RuleNlResult, RuleParseResult, Segment, SegmentList, SessionResponse,
+  SupportItem, TaskCheckSummary, TaskPayoutList, TokenAnalysis, TokenPair, TrackResult, WalletAnalysis, WinnersResponse,
+  type AudiencePreviewBody, type BoardInput, type EligibilityInput, type FromCoinGeckoBody, type PeopleGroupBody, type PeopleQueryBody,
+  type RuleGroup, type SegmentInput, type SupportReplyBody, type TaskInput, type TokenPatch, type TrackBody,
+} from '@finscope/contracts';
 import type { z } from 'zod';
 
 // The refresh token lives in an HttpOnly cookie on the API (this console is served by the API itself, /console/), out
@@ -87,6 +94,20 @@ async function request<S extends z.ZodType>(method: string, path: string, schema
   return schema.parse(await res.json());
 }
 
+/** A call whose answer has no schema in the contracts (the older reporting endpoints) or no body (204). */
+async function requestRaw<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (!accessToken) await refresh();
+  let res = await send(method, path, body);
+  if (res.status === 401 && (await refresh())) res = await send(method, path, body);
+  if (!res.ok) {
+    const error = (await res.json().catch(() => ({ code: `http_${res.status}` }))) as { code: string; details?: unknown };
+    throw new ApiError(res.status, error.code, error.details);
+  }
+  if (res.status === 204) return undefined as T;
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
 export async function signInDev(email: string, secret: string): Promise<void> {
   const res = await send('POST', '/auth/dev', { email, secret }, false);
   if (!res.ok) throw new ApiError(res.status, ((await res.json().catch(() => ({}))) as { code?: string }).code ?? `http_${res.status}`);
@@ -131,3 +152,82 @@ export const getPayout = (id: number) => request('GET', `/admin/campaigns/${id}/
 export const getWinners = (id: number) => request('GET', `/admin/campaigns/${id}/winners`, WinnersResponse);
 export const preparePayout = (id: number) => request('POST', `/admin/campaigns/${id}/payout/prepare`, PayoutView);
 export const checkFunding = (id: number) => request('POST', `/admin/campaigns/${id}/payout/fund-check`, PayoutView);
+
+export const disqualify = (id: number, userId: number, reason: string) => request('POST', `/admin/campaigns/${id}/disqualify`, WinnersResponse, { userId, reason });
+
+// ---------- analytics (docs/analytics.md): the jury may call every read below; the writes are admin only ----------
+
+type In<T extends z.ZodType> = z.input<T>;
+const q = (params: Record<string, string | number | undefined | null>) => {
+  const s = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => [k, String(v)])).toString();
+  return s ? `?${s}` : '';
+};
+
+export const getCatalog = () => request('GET', '/admin/analytics/catalog', AnalyticsCatalog);
+export const parseRuleText = (text: string) => request('POST', '/admin/analytics/rule/parse', RuleParseResult, { text });
+export const formatRule = (rule: RuleGroup) => request('POST', '/admin/analytics/rule/format', RuleFormatResult, { rule });
+export const ruleFromEnglish = (text: string) => request('POST', '/admin/analytics/rule/nl', RuleNlResult, { text });
+
+export const queryPeople = (body: In<typeof PeopleQueryBody>) => request('POST', '/admin/analytics/people/query', PeopleQueryResult, body);
+export const groupPeople = (body: In<typeof PeopleGroupBody>) => request('POST', '/admin/analytics/people/group', PeopleGroupResult, body);
+export const getPerson = (id: number) => request('GET', `/admin/analytics/people/${id}`, PersonDetail);
+export const getPersonActivity = (id: number, page: number, type?: 'swap' | 'transfer') =>
+  request('GET', `/admin/analytics/people/${id}/activity${q({ page, type })}`, PersonActivity);
+export const explainPerson = (id: number, rule: RuleGroup) => request('POST', `/admin/analytics/people/${id}/explain`, ExplainResult, { rule });
+export const trackPeople = (body: In<typeof TrackBody>) => request('POST', '/admin/analytics/people/track', TrackResult, body);
+
+export const listSegments = () => request('GET', '/admin/analytics/segments', SegmentList);
+export const saveSegment = (id: number, input: SegmentInput) => request('PUT', `/admin/analytics/segments/${id}`, Segment, input);
+/** Not in the contracts yet (assumed REST twin of the PUT). */
+export const deleteSegment = (id: number) => requestRaw<void>('DELETE', `/admin/analytics/segments/${id}`);
+
+/** id 0: tiers of a campaign that is not saved yet. */
+export const previewAudience = (id: number, body: In<typeof AudiencePreviewBody>) => request('POST', `/admin/campaigns/${id}/audience/preview`, AudiencePreview, body);
+
+export const getOverview = () => request('GET', '/admin/analytics/overview', AnalyticsOverview);
+export const listJobs = () => request('GET', '/admin/analytics/jobs', JobList);
+export const runJob = (key: string) => request('POST', `/admin/analytics/jobs/${encodeURIComponent(key)}/run`, JobRun);
+export const browseData = (name: string, page: number, search: string) => request('GET', `/admin/analytics/data/${name}${q({ page, q: search })}`, DataPage);
+/** The answer is not read (the contract says DataPage; the page refetches what it shows). */
+export const patchToken = (mint: string, body: In<typeof TokenPatch>) => requestRaw<unknown>('PATCH', `/admin/analytics/tokens/${encodeURIComponent(mint)}`, body);
+
+// ---------- product reports (apps/api insights: no contract schema, shapes as the SQL returns them) ----------
+
+export interface PlatformStats {
+  totals: { users: number; onboarded: number; new_7d: number; with_wallet: number; wallets: number; participations: number; wins: number; finished: number };
+  funnel: { step: string; count: number }[];
+  signups: { day: string; count: number }[];
+  campaigns: Record<string, number>;
+  recent: { id: number; email: string | null; createdAt: string; onboarded: boolean; wallets: number }[];
+  topEarners: { address: string; earned: string }[];
+  totalOwed: string;
+}
+export interface CampaignTracking {
+  campaign: { id: number; title: { tr?: string; en?: string } | string; status: string; isOnboarding: boolean; opensAt: string | null; closesAt: string | null };
+  eligibleWallets: number;
+  tiers: { name: string; maxWinners: number; filled: number; eligible: number }[];
+  funnel: { joined: number; started: number; finished: number; won: number; missed: number; disqualified: number; flagged: number; wrong_answers: number };
+  wrongAnswers: { wrong: number; count: number }[];
+  finishTimeline: { minute: number; count: number }[];
+  participants: { userId: number; email?: string | null; tier: string | null; outcome: string | null; slotNo: number | null; wrong: number; completedAt: string | null; flags: string[] | null; address: string | null }[];
+}
+export interface AppUser { id: number; status: string; created_at: string; onboarded_at: string | null; email: string | null; providers: string | null; wallets: number; participations: number; wins: number }
+
+export const getPlatformStats = () => requestRaw<PlatformStats>('GET', '/admin/stats');
+export const getTracking = (id: number) => requestRaw<CampaignTracking>('GET', `/admin/campaigns/${id}/tracking`);
+export const listAppUsers = (search: string, page: number) => requestRaw<{ total: number; page: number; size: number; users: AppUser[] }>('GET', `/admin/users${q({ q: search, page })}`);
+export const setUserStatus = (id: number, status: 'active' | 'banned') => requestRaw<{ ok: boolean }>('POST', `/admin/users/${id}/status`, { status });
+
+export const listBoards = () => request('GET', '/admin/leaderboards', BoardList);
+export const saveBoard = (id: number, input: In<typeof BoardInput>) => request('PUT', `/admin/leaderboards/${id}`, BoardView, input);
+export const deleteBoard = (id: number) => requestRaw<void>('DELETE', `/admin/leaderboards/${id}`);
+
+export const listTasks = (campaignId: number) => request('GET', `/admin/campaigns/${campaignId}/tasks`, AdminTaskList);
+export const saveTask = (campaignId: number, taskId: number, input: In<typeof TaskInput>) => request('PUT', `/admin/campaigns/${campaignId}/tasks/${taskId}`, AdminTask, input);
+export const deleteTask = (campaignId: number, taskId: number) => requestRaw<void>('DELETE', `/admin/campaigns/${campaignId}/tasks/${taskId}`);
+export const checkTasks = () => request('POST', '/admin/tasks/check', TaskCheckSummary);
+export const listTaskPayouts = () => request('GET', '/admin/tasks/payouts', TaskPayoutList);
+export const markTaskPaid = (taskId: number, userId: number, txHash: string) => requestRaw<void>('POST', `/admin/tasks/${taskId}/paid/${userId}`, { txHash });
+
+export const listSupport = (status: string) => request('GET', `/admin/support${q({ status })}`, AdminSupportList);
+export const replySupport = (id: number, body: SupportReplyBody) => request('POST', `/admin/support/${id}`, SupportItem, body);

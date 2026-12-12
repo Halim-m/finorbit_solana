@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SegmentRule } from './analytics.js';
 import { SolanaAddress } from './wallets.js';
 
 export const LocalizedText = z.object({ tr: z.string().min(1).max(2000), en: z.string().min(1).max(2000) });
@@ -8,9 +9,11 @@ const Money = z.string().regex(/^\d{1,18}(\.\d{1,6})?$/);
 
 /**
  * Who may play: `list` = the wallets and accounts frozen at publish; `holding` = whoever holds at least a tier's
- * `minHoldingUsd` of the campaign token (its Solana mint) in their proven wallets when they join, valued by CoinGecko.
+ * `minHoldingUsd` of the campaign token (its Solana mint) in their proven wallets when they join, valued by CoinGecko;
+ * `segment` = each tier has a segment rule over the analytics metrics, and at publish the app accounts matching it
+ * (first matching tier) are frozen into the list.
  */
-export const EligibilityRule = z.enum(['list', 'holding']);
+export const EligibilityRule = z.enum(['list', 'holding', 'segment']);
 export type EligibilityRule = z.infer<typeof EligibilityRule>;
 
 // ---------------------------------------------------------------- admin (correct answers live only here)
@@ -21,6 +24,8 @@ export const TierInput = z.object({
   maxWinners: z.number().int().positive().max(100_000),
   /** Holding campaigns: the USD value of the token a joiner must hold for this tier. */
   minHoldingUsd: Money.optional(),
+  /** Segment campaigns: who this tier is for. */
+  rule: SegmentRule.nullish(),
 });
 
 export const QuestionInput = z.object({
@@ -53,6 +58,8 @@ export const CampaignInput = z.object({
   /** The project's token: its Solana mint. */
   tokenAddress: SolanaAddress.optional(),
   eligibility: EligibilityRule.default('list'),
+  /** `eligible`: the campaign is listed only to accounts that may join it; `all`: to everyone, ineligible ones see why. */
+  audience: z.enum(['all', 'eligible']).default('all'),
   tiers: z.array(TierInput).max(20).default([]),
   content: z.array(ContentSection).max(20).default([]),
   questions: z.array(QuestionInput).max(50).default([]),

@@ -1,0 +1,46 @@
+{
+ "data": [
+  {
+   "id": "solana_JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+   "type": "token",
+   "attributes": {
+    "address": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+    "name": "Jupiter",
+    "symbol": "JUP",
+    "decimals": 6,
+    "image_url": "https://coin-images.coingecko.com/coins/images/34188/large/jup.png?1704266489",
+    "coingecko_coin_id": "jupiter-exchange-solana",
+    "total_supply": "6861485326506476.0",
+    "normalized_total_supply": "6861485326.50648",
+    "price_usd": "0.2033235673",
+    "fdv_usd": "1395101673.79797",
+    "total_reserve_in_usd": "2914033.40419188148932234910993639095070925825576922695509953548586869496581946915279866691065",
+    "volume_usd": {
+     "h24": "2965184.50669592"
+    },
+    "market_cap_usd": "674905987.932473"
+   }
+  },
+  {
+   "id": "solana_So11111111111111111111111111111111111111112",
+   "type": "token",
+   "attributes": {
+    "address": "So11111111111111111111111111111111111111112",
+    "name": "Wrapped SOL",
+    "symbol": "SOL",
+    "decimals": 9,
+    "image_url": "https://coin-images.coingecko.com/coins/images/21629/large/solana.jpg?1696520989",
+    "coingecko_coin_id": "wrapped-solana",
+    "total_supply": "14046177036970658.0",
+    "normalized_total_supply": "14046177.0369707",
+    "price_usd": "57.4334342672",
+    "fdv_usd": "806720185.558255",
+    "total_reserve_in_usd": "15658732470.92882849955223117446014713937756185177409588935480617645628045416423897134675676589511185402714115348910257493129150644",
+    "volume_usd": {
+     "h24": "1844588013.57144"
+    },
+    "market_cap_usd": "806852439.347387"
+   }
+  }
+ ]
+}

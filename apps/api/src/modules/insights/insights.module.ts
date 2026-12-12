@@ -5,5 +5,10 @@ import { PgInsightsReader } from './infrastructure/pg-insights-reader.js';
 import { INSIGHTS_READER } from './ports/insights-reader.js';
 import { InsightsController } from './http/insights.controller.js';
 
-@Module({ imports: [IdentityModule], controllers: [InsightsController], providers: [Insights, { provide: INSIGHTS_READER, useClass: PgInsightsReader }] })
+@Module({
+  imports: [IdentityModule],
+  controllers: [InsightsController],
+  providers: [Insights, { provide: INSIGHTS_READER, useClass: PgInsightsReader }],
+  exports: [Insights],
+})
 export class InsightsModule {}

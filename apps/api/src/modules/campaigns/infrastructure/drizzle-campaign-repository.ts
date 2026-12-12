@@ -38,7 +38,8 @@ const toCampaign = (
   coverUrl: row.coverUrl,
   videoUrl: row.videoUrl,
   tokenAddress: row.tokenAddress,
-  eligibility: row.eligibility === 'holding' ? 'holding' : 'list',
+  eligibility: row.eligibility === 'holding' || row.eligibility === 'segment' ? row.eligibility : 'list',
+  audience: row.audience === 'eligible' ? 'eligible' : 'all',
   tiers,
   questions,
   content,
@@ -51,6 +52,7 @@ const toTier = (row: typeof campaignTiers.$inferSelect): Tier => ({
   rewardPerUser: row.rewardPerUser,
   maxWinners: row.maxWinners,
   minHoldingUsd: row.minHoldingUsd === null ? null : trimDecimal(row.minHoldingUsd),
+  rule: row.rule ?? null,
 });
 
 @Injectable()
@@ -75,6 +77,7 @@ export class DrizzleCampaignRepository implements CampaignRepository {
       videoUrl: input.videoUrl ?? null,
       tokenAddress: input.tokenAddress?.trim() ?? null,
       eligibility: input.eligibility,
+      audience: input.audience,
     };
     let campaignId = id;
     if (id === 0) {
@@ -99,6 +102,7 @@ export class DrizzleCampaignRepository implements CampaignRepository {
       await this.db.insert(campaignTiers).values(
         input.tiers.map((t, position) => ({
           campaignId, position, name: t.name, rewardPerUser: t.rewardPerUser, maxWinners: t.maxWinners, minHoldingUsd: t.minHoldingUsd ?? null,
+          rule: (t.rule as Record<string, unknown> | null | undefined) ?? null,
         })),
       );
     }
@@ -188,6 +192,12 @@ export class DrizzleCampaignRepository implements CampaignRepository {
     const rows = await this.db.select({ address: campaignEligibility.address }).from(campaignEligibility)
       .where(eq(campaignEligibility.campaignId, campaignId));
     return rows.map((r) => r.address);
+  }
+
+  async eligibleAccounts(campaignId: number): Promise<number[]> {
+    const rows = await this.db.select({ userId: campaignEligibleAccounts.userId }).from(campaignEligibleAccounts)
+      .where(eq(campaignEligibleAccounts.campaignId, campaignId));
+    return rows.map((r) => r.userId);
   }
 
   async countEligibleAccounts(campaignId: number): Promise<number> {

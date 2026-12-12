@@ -49,6 +49,12 @@ describe('admin password sign-in', () => {
       app!.inject({ method, url, headers: { authorization: `Bearer ${as}` }, ...(payload ? { payload } : {}) });
 
     expect((await call('GET', '/admin/whoami')).json()).toEqual({ role: 'jury' });
+    // statistics are open to the jury, the emails in them are not
+    const adminStats = (await call('GET', '/admin/stats', boss)).json() as { recent: { email: string | null }[] };
+    expect(adminStats.recent.some((r) => r.email === 'boss@example.com')).toBe(true);
+    const juryStats = (await call('GET', '/admin/stats')).json() as { recent: { email: string | null }[] };
+    expect(juryStats.recent.length).toBe(adminStats.recent.length);
+    expect(juryStats.recent.every((r) => r.email === null)).toBe(true);
     expect((await call('GET', '/admin/whoami', boss)).json()).toEqual({ role: 'admin' });
     expect((await call('GET', '/admin/campaigns')).statusCode).toBe(200);
     const id = (await call('PUT', '/admin/campaigns/0', boss, { title: { tr: 'Jüri', en: 'Jury' }, isOnboarding: false, penaltySeconds: 30, eligibility: 'list', tiers: [], content: [], questions: [] })).json().id as number;

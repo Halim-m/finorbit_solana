@@ -1,0 +1,40 @@
+{
+ "data": {
+  "id": "solana_EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+  "type": "top_trader",
+  "attributes": {
+   "traders": [
+    {
+     "address": "FU6iBejGYeJfhU6YdiQh7fYhc5En54bds3mQNiX3uid8",
+     "name": null,
+     "label": null,
+     "type": null,
+     "realized_pnl_usd": "1978803.03795715016552884640700926835135880604842800888767",
+     "unrealized_pnl_usd": null,
+     "average_buy_price_usd": "2.633995757102290039289689308708507565046821331341272989091663634199558879",
+     "average_sell_price_usd": "1.837921118231282598288264594661967361357762009433147427095461021778953796",
+     "total_buy_count": 21,
+     "total_sell_count": 88,
+     "total_buy_usd": "278623.57551042268581871458138429306022886513965825443966",
+     "total_sell_usd": "2257426.61346757285134756098839356141158767118808626332733",
+     "explorer_url": "https://solscan.io/account/FU6iBejGYeJfhU6YdiQh7fYhc5En54bds3mQNiX3uid8"
+    },
+    {
+     "address": "DCAKxn5PFNN1mBREPWGdk1RXg5aVH9rPErLfBFEi2Emb",
+     "name": null,
+     "label": null,
+     "type": null,
+     "realized_pnl_usd": "39835947.760309074254884393924966393659288968995746035965518770024605370147004632860918",
+     "unrealized_pnl_usd": "-3748790.280271439728810993590621518302164096037715690456960770024605369995598175220574",
+     "average_buy_price_usd": "0.139429008626489529149049108969103232468199530531898797127158114573091743",
+     "average_sell_price_usd": "0.249298847288028624623939095466769794828823071296387943636592333361638385",
+     "total_buy_count": 512154,
+     "total_sell_count": 344575,
+     "total_buy_usd": "69504376.33259277025806763708746575446656750005882784360446",
+     "total_sell_usd": "90389282.24755490948026124697035389308597782954847196897881",
+     "explorer_url": "https://solscan.io/account/DCAKxn5PFNN1mBREPWGdk1RXg5aVH9rPErLfBFEi2Emb"
+    }
+   ]
+  }
+ }
+}

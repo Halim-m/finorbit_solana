@@ -47,6 +47,12 @@ const EnvSchema = z
   // CoinGecko API: a Pro/Analyst key goes to pro-api.coingecko.com, a Demo key to api.coingecko.com
   COINGECKO_API_KEY: unsetIfEmpty(z.string().min(10)),
   COINGECKO_API_PLAN: z.enum(['pro', 'demo']).default('pro'),
+  // DeepSeek (OpenAI-compatible) for plain-English segment rules and AI token labels; unset = both unavailable
+  DEEPSEEK_API_KEY: unsetIfEmpty(z.string().min(10)),
+  DEEPSEEK_MODEL: z.string().default('deepseek-chat'),
+  // analytics: the nightly run (UTC HH:MM, or off) and how many tracked wallets to keep
+  ANALYTICS_DAILY_AT: z.string().regex(/^(off|([01]\d|2[0-3]):[0-5]\d)$/).default('03:10'),
+  ANALYTICS_TRACKED_TARGET: z.coerce.number().int().min(0).max(5000).default(200),
   // one shared admin password, like the analytics panel's: signs in as the first ADMIN_EMAILS address.
   // Shorter than 16 characters = the password sign-in stays closed.
   ADMIN_PASSWORD: z.string().min(12).optional(),

@@ -13,4 +13,5 @@ export * from './social.js';
 export * from './support.js';
 export * from './tasks.js';
 export * from './wallets.js';
+export * from './analytics.js';
 export { buildOpenApi } from './openapi.js';

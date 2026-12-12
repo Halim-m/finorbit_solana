@@ -3,6 +3,7 @@ import { DynamicModule, Module, type Type } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 import { AccountsModule } from './modules/accounts/index.js';
+import { AnalyticsModule } from './modules/analytics/index.js';
 import { CampaignsModule } from './modules/campaigns/index.js';
 import { ExchangesModule } from './modules/exchanges/index.js';
 import { HealthModule } from './modules/health/index.js';
@@ -55,6 +56,7 @@ export class AppModule {
         IdentityModule,
         WalletsModule,
         MarketModule,
+        AnalyticsModule,
         CampaignsModule,
         QuizModule,
         RewardsModule,

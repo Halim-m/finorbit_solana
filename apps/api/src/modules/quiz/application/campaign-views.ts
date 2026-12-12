@@ -40,7 +40,7 @@ export class CampaignViews {
         // the intro campaign is for everyone; the rest only for accounts frozen into a tier at publish time
         eligible: campaign.isOnboarding || tier !== null,
         tier: tier ? { name: tier.name, rewardPerUser: tier.rewardPerUser, maxWinners: tier.maxWinners } : null,
-        rule: byHolding ? 'holding' : 'list',
+        rule: byHolding ? 'holding' : campaign.eligibility === 'segment' ? 'segment' : 'list',
         holding: byHolding && campaign.tokenAddress
           ? { mint: campaign.tokenAddress, tiers: holdingTiers(campaign), snapshot: caller.participation?.holding ?? null }
           : null,

@@ -12,5 +12,6 @@ import { BALANCE_READER, TASK_REPOSITORY } from './ports/task-ports.js';
   imports: [IdentityModule, NotificationsModule, MarketModule],
   controllers: [TasksController, TasksAdminController],
   providers: [Tasks, { provide: TASK_REPOSITORY, useClass: DrizzleTaskRepository }, { provide: BALANCE_READER, useClass: SolanaBalanceReader }],
+  exports: [Tasks],
 })
 export class TasksModule {}

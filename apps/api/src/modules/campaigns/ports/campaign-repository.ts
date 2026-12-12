@@ -24,6 +24,8 @@ export interface CampaignRepository {
   eligibleAddresses(campaignId: number): Promise<string[]>;
   /** Accounts frozen in at publish. */
   countEligibleAccounts(campaignId: number): Promise<number>;
+  /** The accounts frozen in at publish. */
+  eligibleAccounts(campaignId: number): Promise<number[]>;
   /** The tier this account was frozen into at publish; null when it is not on the list. */
   findEligibleTier(campaignId: number, userId: number): Promise<Tier | null>;
   /** Locks the campaign and freezes who may play: `owners` maps each listed wallet to the account proving it now. */

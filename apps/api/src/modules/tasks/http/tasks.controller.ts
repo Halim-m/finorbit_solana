@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseIntPipe, Post, Put
 import { TaskInput, TaskPaidBody, type AdminTask, type AdminTaskList, type TaskCheckSummary, type TaskList, type TaskPayoutList, type TaskView } from '@finscope/contracts';
 import { RateLimit } from '../../../shared/http/rate-limit.guard.js';
 import { ZodPipe } from '../../../shared/http/zod.pipe.js';
-import { AdminGuard, AuthGuard, CurrentUser, type AuthUser } from '../../identity/index.js';
+import { AdminGuard, AuthGuard, CurrentUser, JuryCanRead, type AuthUser } from '../../identity/index.js';
 import { Tasks } from '../application/tasks.js';
 
 @Controller()
@@ -36,6 +36,7 @@ export class TasksAdminController {
   constructor(private readonly tasks: Tasks) {}
 
   @Get('campaigns/:id/tasks')
+  @JuryCanRead()
   list(@Param('id', ParseIntPipe) id: number): Promise<AdminTaskList> {
     return this.tasks.adminList(id);
   }
@@ -58,6 +59,7 @@ export class TasksAdminController {
   }
 
   @Get('tasks/payouts')
+  @JuryCanRead()
   payouts(): Promise<TaskPayoutList> {
     return this.tasks.payouts();
   }

@@ -308,6 +308,7 @@ export function buildCampaignDraft(source: DraftSource): Draft {
     title: l(`${name} (${symbol}) bilgi yarışması`, `${name} (${symbol}) quiz`),
     blurb: l(blurbTr, blurbEn),
     sponsor: name.slice(0, 120),
+    audience: 'all',
     isOnboarding: false,
     penaltySeconds: 30,
     ...(coverUrl ? { coverUrl } : {}),

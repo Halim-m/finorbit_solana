@@ -10,5 +10,6 @@ import { BOARD_REPOSITORY } from './ports/board-repository.js';
   imports: [IdentityModule, RewardsModule],
   controllers: [BoardsController, BoardsAdminController],
   providers: [Boards, { provide: BOARD_REPOSITORY, useClass: DrizzleBoardRepository }],
+  exports: [Boards],
 })
 export class LeaderboardsModule {}

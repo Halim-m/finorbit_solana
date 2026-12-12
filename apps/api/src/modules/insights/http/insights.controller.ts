@@ -1,7 +1,13 @@
-import { Body, Controller, Get, HttpCode, NotFoundException, Param, ParseIntPipe, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, NotFoundException, Param, ParseIntPipe, Post, Query, Req, UseGuards } from '@nestjs/common';
+import type { FastifyRequest } from 'fastify';
 import { ZodPipe } from '../../../shared/http/zod.pipe.js';
 import { UserStatusBody } from '@finscope/contracts';
-import { AdminGuard } from '../../identity/index.js';
+import { AdminGuard, JuryCanRead, type AdminRole } from '../../identity/index.js';
+
+type Request = FastifyRequest & { adminRole?: AdminRole };
+/** The jury reads these pages but never personal data: emails are blanked for it. */
+const noEmails = (rows: unknown, request: Request): unknown =>
+  request.adminRole === 'jury' && Array.isArray(rows) ? rows.map((r: unknown) => (r && typeof r === 'object' ? { ...r, email: null } : r)) : rows;
 import { Insights } from '../application/insights.js';
 
 @Controller('admin')
@@ -10,15 +16,18 @@ export class InsightsController {
   constructor(private readonly insights: Insights) {}
 
   @Get('stats')
-  stats() {
-    return this.insights.platform();
+  @JuryCanRead()
+  async stats(@Req() request: Request) {
+    const stats = await this.insights.platform();
+    return { ...stats, recent: noEmails(stats.recent, request) };
   }
 
   @Get('campaigns/:id/tracking')
-  async tracking(@Param('id', ParseIntPipe) id: number) {
+  @JuryCanRead()
+  async tracking(@Param('id', ParseIntPipe) id: number, @Req() request: Request) {
     const result = await this.insights.campaign(id);
     if (!result) throw new NotFoundException();
-    return result;
+    return { ...result, participants: noEmails(result.participants, request) };
   }
 
   @Get('wallet-owners')
