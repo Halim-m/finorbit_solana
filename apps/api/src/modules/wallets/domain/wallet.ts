@@ -1,14 +1,16 @@
-import { getAddress, isAddress } from 'viem';
+import { isWalletAddress } from '@finscope/chain';
 import { DomainError } from '../../../shared/kernel/domain-error.js';
 
-/** Checksummed form for display; the database stores lowercase. */
+/** Solana addresses are shown as stored: base58 has no checksum casing. */
 export function displayAddress(address: string): string {
-  return getAddress(address);
+  return address;
 }
 
+/** A Solana wallet (on-curve ed25519 key), trimmed. Base58 is case-sensitive: never lowercase it. */
 export function normalizeAddress(address: string): string {
-  if (!isAddress(address, { strict: false })) throw new DomainError('invalid', 'invalid_address');
-  return address.toLowerCase();
+  const trimmed = address.trim();
+  if (!isWalletAddress(trimmed)) throw new DomainError('invalid', 'invalid_address');
+  return trimmed;
 }
 
 export interface WalletProofView {

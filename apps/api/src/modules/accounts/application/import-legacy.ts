@@ -40,7 +40,7 @@ export class ImportLegacy {
       for (const raw of person.wallets) {
         received += 1;
         if (!LegacyWallets.isAddress(raw.trim())) { invalid += 1; continue; }
-        const address = raw.trim().toLowerCase();
+        const address = raw.trim(); // base58 is case-sensitive
         const before = emailOf.get(address);
         emailOf.set(address, before === undefined || before === email ? email : null);
       }

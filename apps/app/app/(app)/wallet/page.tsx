@@ -12,10 +12,13 @@ import { Shell } from "@/components/Shell";
 import { Orbi } from "@/components/Orbi";
 import { useApp } from "@/lib/app-context";
 import { errorKey } from "@/lib/errors";
-import { connectWallet, explorerTx, rewardChain, switchChain, useHasWallet } from "@/lib/wallet";
+import { WalletButton } from "@/components/WalletButton";
+// TEMPORARY: the claim below is still the BSC flow; sign-in and linking use the Solana wallet (lib/wallet.ts)
+import { connectWallet, explorerTx, rewardChain, switchChain } from "@/lib/evm-claim";
+import { connectWallet as connectSolanaWallet, useHasWallet, type Wallet as SolanaWallet } from "@/lib/wallet";
 
 const fmt = (n: string) => Number(n).toLocaleString("tr-TR", { maximumFractionDigits: 2 });
-const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const NETWORK: Record<number, string> = { 56: "BSC", 97: "BSC Testnet" };
 
 type Sheet =
@@ -47,8 +50,8 @@ export default function Wallet() {
     } finally { setBusy(null); }
   };
 
-  const addWallet = () => guard("add", async () => {
-    const w = await connectWallet();
+  const addWallet = (picked: SolanaWallet) => guard("add", async () => {
+    const w = await connectSolanaWallet(picked);
     const n = await client.request("POST", "/wallets/nonce", { body: { address: w.address }, schema: NonceResponse });
     try {
       await client.request("POST", "/wallets/verify", { body: { nonce: n.nonce, signature: await w.sign(n.message) }, schema: WalletList });
@@ -59,8 +62,8 @@ export default function Wallet() {
     await qc.invalidateQueries({ queryKey: ["wallets"] });
   });
   /** The wallet is the other account's: signing again with it brings that account in. */
-  const mergeWallet = () => guard("merge", async () => {
-    const w = await connectWallet();
+  const mergeWallet = (picked: SolanaWallet) => guard("merge", async () => {
+    const w = await connectSolanaWallet(picked);
     const n = await client.request("POST", "/wallets/nonce", { body: { address: w.address }, schema: NonceResponse });
     await client.request("POST", "/me/merge", { body: { method: "wallet", nonce: n.nonce, signature: await w.sign(n.message) } });
     setMergeOffer(false);
@@ -139,7 +142,7 @@ export default function Wallet() {
               <div className="card" style={{ display: "flex", flexDirection: "column", gap: 10, background: "var(--blue-soft)" }}>
                 <h3>{t("mergeTitle")}</h3>
                 <p style={{ fontSize: 14 }}>{t("mergeWalletBody")}</p>
-                <button className="btn y" disabled={!!busy} onClick={mergeWallet}>{t("mergeSignWallet")}</button>
+                <WalletButton className="btn y" disabled={!!busy} onPick={mergeWallet}>{t("mergeSignWallet")}</WalletButton>
                 <button className="btn sm" onClick={() => setMergeOffer(false)}>{t("cancel")}</button>
               </div>
             )}
@@ -173,7 +176,9 @@ export default function Wallet() {
                 </div>
               </div>
             ))}
-            <button className="btn block" style={{ marginTop: 14 }} disabled={busy === "add" || !walletThere} onClick={addWallet}>+ {t("addWallet")}</button>
+            <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+              <WalletButton className="btn block" disabled={busy === "add"} onPick={addWallet}>+ {t("addWallet")}</WalletButton>
+            </div>
           </aside>
         </div>
       </main>

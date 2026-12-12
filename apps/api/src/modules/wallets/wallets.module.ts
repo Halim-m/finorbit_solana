@@ -13,7 +13,7 @@ import { VerifyWallet } from './application/verify-wallet.js';
 import { WalletAuthController } from './http/wallet-auth.controller.js';
 import { WalletsController } from './http/wallets.controller.js';
 import { DrizzleWalletRepository } from './infrastructure/drizzle-wallet-repository.js';
-import { ViemWalletSignatures } from './infrastructure/viem-wallet-signatures.js';
+import { SolanaWalletSignatures } from './infrastructure/solana-wallet-signatures.js';
 import { WALLET_REPOSITORY } from './ports/wallet-repository.js';
 import { WALLET_SIGNATURE_VERIFIER } from './ports/wallet-signature-verifier.js';
 
@@ -33,7 +33,7 @@ import { WALLET_SIGNATURE_VERIFIER } from './ports/wallet-signature-verifier.js'
     WalletOwnership,
     LegacyWallets,
     { provide: WALLET_REPOSITORY, useClass: DrizzleWalletRepository },
-    { provide: WALLET_SIGNATURE_VERIFIER, useClass: ViemWalletSignatures },
+    { provide: WALLET_SIGNATURE_VERIFIER, useClass: SolanaWalletSignatures },
   ],
 })
 export class WalletsModule {}

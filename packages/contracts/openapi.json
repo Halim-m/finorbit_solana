@@ -960,7 +960,7 @@
                 "properties": {
                   "address": {
                     "type": "string",
-                    "pattern": "^0x[0-9a-fA-F]{40}$"
+                    "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
                   },
                   "captchaToken": {
                     "type": "string",
@@ -1050,8 +1050,9 @@
                   },
                   "signature": {
                     "type": "string",
-                    "minLength": 132,
-                    "maxLength": 8192
+                    "minLength": 64,
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z0-9+/]+={0,2}$"
                   }
                 },
                 "required": [
@@ -2133,7 +2134,7 @@
                 "properties": {
                   "address": {
                     "type": "string",
-                    "pattern": "^0x[0-9a-fA-F]{40}$"
+                    "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
                   },
                   "captchaToken": {
                     "type": "string",
@@ -2228,8 +2229,9 @@
                   },
                   "signature": {
                     "type": "string",
-                    "minLength": 132,
-                    "maxLength": 8192
+                    "minLength": 64,
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z0-9+/]+={0,2}$"
                   }
                 },
                 "required": [
@@ -2328,7 +2330,7 @@
                 "properties": {
                   "address": {
                     "type": "string",
-                    "pattern": "^0x[0-9a-fA-F]{40}$"
+                    "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$"
                   }
                 },
                 "required": [
@@ -7771,8 +7773,9 @@
                       },
                       "signature": {
                         "type": "string",
-                        "minLength": 132,
-                        "maxLength": 8192
+                        "minLength": 64,
+                        "maxLength": 128,
+                        "pattern": "^[A-Za-z0-9+/]+={0,2}$"
                       }
                     },
                     "required": [

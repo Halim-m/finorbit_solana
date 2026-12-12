@@ -1,7 +1,7 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { SessionResponse } from '@finscope/contracts';
 import { Pool } from 'pg';
-import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { newWallet } from './wallet.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
 import { POOL } from '../src/shared/db/tokens.js';
 import { buildApp, idToken } from './support.js';
@@ -40,7 +40,7 @@ async function google(options: Parameters<typeof idToken>[0] = {}) {
   return SessionResponse.parse(res.json());
 }
 
-async function linkWallet(accessToken: string, account = privateKeyToAccount(generatePrivateKey())) {
+async function linkWallet(accessToken: string, account = newWallet()) {
   const challenge = (await post('/wallets/nonce', { address: account.address }, accessToken)).json();
   const signature = await account.signMessage({ message: challenge.message });
   const res = await post('/wallets/verify', { nonce: challenge.nonce, signature }, accessToken);
@@ -172,8 +172,8 @@ describe('wallets', () => {
 
   it('writes the message itself and refuses a signature from another key', async () => {
     const session = await google();
-    const account = privateKeyToAccount(generatePrivateKey());
-    const other = privateKeyToAccount(generatePrivateKey());
+    const account = newWallet();
+    const other = newWallet();
     const challenge = (await post('/wallets/nonce', { address: account.address }, session.accessToken)).json();
     expect(challenge.message).toContain(`Nonce: ${challenge.nonce}`);
     expect(challenge.message).toContain('finorbit.app wants you to sign in');
@@ -188,7 +188,7 @@ describe('wallets', () => {
   it('refuses a nonce that belongs to someone else', async () => {
     const a = await google({ sub: 'g-a', email: 'a@example.com' });
     const b = await google({ sub: 'g-b', email: 'b@example.com' });
-    const account = privateKeyToAccount(generatePrivateKey());
+    const account = newWallet();
     const challenge = (await post('/wallets/nonce', { address: account.address }, a.accessToken)).json();
     const stolen = await post('/wallets/verify', { nonce: challenge.nonce, signature: await account.signMessage({ message: challenge.message }) }, b.accessToken);
     expect(stolen.json()).toEqual({ code: 'nonce_invalid' });
@@ -207,7 +207,7 @@ describe('wallets', () => {
     const session = await google();
     const first = (await linkWallet(session.accessToken)).account;
     const second = (await linkWallet(session.accessToken)).account;
-    const stranger = privateKeyToAccount(generatePrivateKey());
+    const stranger = newWallet();
     expect((await call('PUT', '/wallets/payout', session.accessToken, { address: stranger.address })).statusCode).toBe(409);
     const picked = await call('PUT', '/wallets/payout', session.accessToken, { address: second.address });
     expect(picked.json().wallets.map((w: { payout: boolean }) => w.payout)).toEqual([false, true]);

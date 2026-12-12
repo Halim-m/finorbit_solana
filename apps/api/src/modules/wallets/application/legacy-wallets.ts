@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { isAddress } from 'viem';
 import { TRANSACTOR, type Transactor } from '../../../shared/kernel/transactor.js';
+import { isWalletAddress } from '@finscope/chain';
 import { WALLET_REPOSITORY, type WalletRepository } from '../ports/wallet-repository.js';
 
 export interface LegacyWalletResult {
@@ -24,11 +24,12 @@ export class LegacyWallets {
     @Inject(TRANSACTOR) private readonly transactor: Transactor,
   ) {}
 
+  /** A Solana wallet address (base58, on the curve); the old system's EVM addresses are refused. */
   static isAddress(address: string): boolean {
-    return isAddress(address, { strict: false });
+    return isWalletAddress(address);
   }
 
-  /** `links` carry lowercase addresses; `userId` null = an account a dry run would create. */
+  /** `links` carry trimmed base58 addresses; `userId` null = an account a dry run would create. */
   link(links: { userId: number | null; address: string }[], dryRun: boolean): Promise<LegacyWalletResult> {
     return this.transactor.run(async () => {
       const result: LegacyWalletResult = { linked: 0, already: 0, taken: 0 };

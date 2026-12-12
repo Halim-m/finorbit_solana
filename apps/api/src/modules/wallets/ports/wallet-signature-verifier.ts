@@ -4,9 +4,9 @@ export interface SiweChallenge {
 }
 
 export interface WalletSignatureVerifier {
-  /** The exact EIP-4361 text the wallet must sign; the server writes it, the client never chooses it. */
+  /** The exact Sign In With Solana (CAIP-122) text the wallet must sign; the server writes it, the client never chooses it. */
   challenge(input: { address: string; nonce: string; issuedAt: Date; expiresAt: Date }): string;
-  /** True when `signature` over `message` proves control of `address` (EOAs, and smart-contract wallets when an RPC is set). */
+  /** True when `signature` over `message` proves control of `address` (an ed25519 signature by the wallet key). */
   verify(input: { address: string; message: string; signature: string }): Promise<boolean>;
 }
 

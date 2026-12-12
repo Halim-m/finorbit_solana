@@ -1,63 +1,122 @@
+import { getWallets } from "@wallet-standard/app";
+import type { Wallet, WalletAccount } from "@wallet-standard/base";
+import bs58 from "bs58";
 import { useSyncExternalStore } from "react";
-import { createWalletClient, custom, defineChain, type Address, type Chain, type EIP1193Provider } from "viem";
-import { bsc, bscTestnet } from "viem/chains";
 
-declare global {
-  interface Window {
-    ethereum?: EIP1193Provider;
-  }
-}
-
-export const hasWallet = () => typeof window !== "undefined" && !!window.ethereum;
-
-const onWallet = (notify: () => void) => {
-  // some wallets inject after the page has loaded and announce it with this event
-  window.addEventListener("ethereum#initialized", notify);
-  return () => window.removeEventListener("ethereum#initialized", notify);
-};
 /**
- * Whether a browser wallet is there, for rendering. The pages are prerendered without one, so reading `hasWallet()`
- * while rendering left the hydrated button disabled even with MetaMask installed; this re-renders on the client.
+ * Solana wallets through the Wallet Standard: Phantom, Solflare, Backpack and any other wallet that registers itself
+ * (browser extensions and the in-app browsers of mobile wallets alike). No wallet-specific code.
  */
-export const useHasWallet = () => useSyncExternalStore(onWallet, hasWallet, () => false);
 
-/** Asks the browser wallet for an account; `sign` signs with it (personal_sign, what the server's SIWE message expects). */
-export async function connectWallet() {
-  const provider = window.ethereum;
-  if (!provider) throw new Error("no_wallet");
-  const [address] = (await provider.request({ method: "eth_requestAccounts" })) as Address[];
-  if (!address) throw new Error("no_account");
-  const client = createWalletClient({ account: address, transport: custom(provider) });
-  return { address, sign: (message: string) => client.signMessage({ account: address, message }) };
+// the parts of the Solana wallet features we call (@solana/wallet-standard-features, inlined to keep the bundle small)
+type ConnectFeature = { "standard:connect": { connect(input?: { silent?: boolean }): Promise<{ accounts: readonly WalletAccount[] }> } };
+type SignMessageFeature = {
+  "solana:signMessage": { signMessage(...inputs: { account: WalletAccount; message: Uint8Array }[]): Promise<readonly { signature: Uint8Array }[]> };
+};
+type SignTransactionFeature = {
+  "solana:signTransaction": {
+    signTransaction(...inputs: { account: WalletAccount; transaction: Uint8Array; chain?: string }[]): Promise<readonly { signedTransaction: Uint8Array }[]>;
+  };
+};
+type SignAndSendFeature = {
+  "solana:signAndSendTransaction": {
+    signAndSendTransaction(...inputs: { account: WalletAccount; transaction: Uint8Array; chain: string }[]): Promise<readonly { signature: Uint8Array }[]>;
+  };
+};
+
+export type SolanaCluster = "mainnet-beta" | "devnet" | "testnet";
+/** The Wallet Standard chain id for a cluster ("solana:devnet"). */
+export const solanaChain = (cluster: SolanaCluster) => `solana:${cluster === "mainnet-beta" ? "mainnet" : cluster}`;
+
+/** A wallet we can sign in with: it connects, signs messages and speaks Solana. */
+function isSolanaWallet(wallet: Wallet): boolean {
+  return "standard:connect" in wallet.features
+    && "solana:signMessage" in wallet.features
+    && wallet.chains.some((c) => c.startsWith("solana:"));
 }
 
-/** Moves the wallet to a chain, adding it when the wallet does not know it yet. */
-export async function switchChain(chainId: number) {
-  const provider = window.ethereum;
-  if (!provider) throw new Error("no_wallet");
-  try {
-    await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: `0x${chainId.toString(16)}` }] });
-  } catch (error) {
-    if ((error as { code?: number }).code !== 4902) throw error;
-    const known: Record<number, { chainName: string; rpc: string; explorer: string }> = {
-      56: { chainName: "BNB Smart Chain", rpc: "https://bsc-dataseed.binance.org", explorer: "https://bscscan.com" },
-      97: { chainName: "BSC Testnet", rpc: "https://data-seed-prebsc-1-s1.binance.org:8545", explorer: "https://testnet.bscscan.com" },
-    };
-    const c = known[chainId];
-    if (!c) throw error;
-    await provider.request({
-      method: "wallet_addEthereumChain",
-      params: [{ chainId: `0x${chainId.toString(16)}`, chainName: c.chainName, rpcUrls: [c.rpc], blockExplorerUrls: [c.explorer], nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 } }],
-    });
-  }
+// useSyncExternalStore needs the same array back until something changes
+let snapshot: readonly Wallet[] | null = null;
+const refresh = () => { snapshot = getWallets().get().filter(isSolanaWallet); };
+const current = () => { if (!snapshot) refresh(); return snapshot!; };
+const NONE: readonly Wallet[] = [];
+function subscribe(notify: () => void) {
+  const wallets = getWallets();
+  // wallets register when they are ready, which can be after the page has loaded
+  const update = () => { refresh(); notify(); };
+  const offs = [wallets.on("register", update), wallets.on("unregister", update)];
+  return () => offs.forEach((off) => off());
 }
 
-export const explorerTx = (chainId: number, hash: string) =>
-  `${chainId === 56 ? "https://bscscan.com" : "https://testnet.bscscan.com"}/tx/${hash}`;
+/**
+ * The installed Solana wallets, for rendering. Prerendered pages have none; the client re-renders once it has looked,
+ * so a hydrated button is never left disabled with Phantom installed.
+ */
+export const useSolanaWallets = (): readonly Wallet[] => useSyncExternalStore(subscribe, current, () => NONE);
+export const useHasWallet = () => useSolanaWallets().length > 0;
 
-/** The chain the reward contract lives on, for sending the claim; another id gets a minimal definition. */
-export function rewardChain(chainId: number): Chain {
-  if (chainId === bsc.id) return bsc;
-  if (chainId === bscTestnet.id) return bscTestnet;
-  return defineChain({ id: chainId, name: `Chain ${chainId}`, nativeCurrency: { name: "Native", symbol: "ETH", decimals: 18 }, rpcUrls: { default: { http: [] } } });
+export interface ConnectedWallet {
+  wallet: Wallet;
+  account: WalletAccount;
+  /** Base58 public key, exactly as the wallet gives it (case matters). */
+  address: string;
+  /** Signs the server's Sign In With Solana text; the signature comes back base58, as the API expects. */
+  sign(message: string): Promise<string>;
 }
+
+/** Asks the wallet for an account (the wallet shows its own approval prompt the first time). */
+export async function connectWallet(wallet: Wallet): Promise<ConnectedWallet> {
+  const { accounts } = await (wallet.features as ConnectFeature)["standard:connect"].connect();
+  const account = accounts.find((a) => a.chains.some((c) => c.startsWith("solana:"))) ?? accounts[0];
+  if (!account) throw new Error("no_account");
+  return {
+    wallet,
+    account,
+    address: account.address,
+    sign: async (message) => {
+      const [signed] = await (wallet.features as SignMessageFeature)["solana:signMessage"].signMessage({ account, message: new TextEncoder().encode(message) });
+      if (!signed) throw new Error("no_signature");
+      return bs58.encode(signed.signature);
+    },
+  };
+}
+
+async function accountOf(wallet: Wallet, account?: WalletAccount): Promise<WalletAccount> {
+  return account ?? wallet.accounts[0] ?? (await connectWallet(wallet)).account;
+}
+
+/**
+ * Has the wallet sign a serialized transaction without sending it; returns the signed transaction bytes (send them
+ * yourself, e.g. through the API or an RPC). Uses the connected account unless one is given.
+ */
+export async function signTransaction(
+  wallet: Wallet,
+  transaction: Uint8Array,
+  options: { account?: WalletAccount; chain?: string } = {},
+): Promise<Uint8Array> {
+  const feature = (wallet.features as Partial<SignTransactionFeature>)["solana:signTransaction"];
+  if (!feature) throw new Error("wallet_cannot_sign_transactions");
+  const account = await accountOf(wallet, options.account);
+  const [signed] = await feature.signTransaction({ account, transaction, ...(options.chain ? { chain: options.chain } : {}) });
+  if (!signed) throw new Error("no_signature");
+  return signed.signedTransaction;
+}
+
+/** Has the wallet sign and send a serialized transaction on `chain` (see `solanaChain`); returns the base58 signature (the tx id). */
+export async function signAndSendTransaction(
+  wallet: Wallet,
+  transaction: Uint8Array,
+  options: { chain: string; account?: WalletAccount },
+): Promise<string> {
+  const feature = (wallet.features as Partial<SignAndSendFeature>)["solana:signAndSendTransaction"];
+  if (!feature) throw new Error("wallet_cannot_send_transactions");
+  const account = await accountOf(wallet, options.account);
+  const [sent] = await feature.signAndSendTransaction({ account, transaction, chain: options.chain });
+  if (!sent) throw new Error("no_signature");
+  return bs58.encode(sent.signature);
+}
+
+/** Where to send someone who has no Solana wallet yet. */
+export const GET_WALLET_URL = "https://phantom.app/download";
+
+export type { Wallet };

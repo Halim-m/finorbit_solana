@@ -10,10 +10,10 @@ import { Icon } from "@/components/icons";
 import { Turnstile } from "@/components/Turnstile";
 import { useApp } from "@/lib/app-context";
 import { errorKey } from "@/lib/errors";
-import { connectWallet, useHasWallet } from "@/lib/wallet";
+import { WalletButton } from "@/components/WalletButton";
+import { connectWallet, type Wallet } from "@/lib/wallet";
 
 export default function Login() {
-  const walletThere = useHasWallet();
   const { t, lang, setLang } = useApp();
   const session = useSession();
   const router = useRouter();
@@ -47,8 +47,8 @@ export default function Login() {
     setWait(45);
   });
   const verify = () => run(async () => { await session.verifyEmailCode(email.trim(), code); });
-  const wallet = () => run(async () => {
-    const w = await connectWallet();
+  const wallet = (picked: Wallet) => run(async () => {
+    const w = await connectWallet(picked);
     await session.signInWallet(w.address, w.sign, captcha ?? undefined);
   });
 
@@ -75,8 +75,7 @@ export default function Login() {
               </form>
               <p className="muted" style={{ fontSize: 13 }}>{t("codeHint")}</p>
               <div className="divider"><span className="lbl">{t("or")}</span></div>
-              <button className="btn lg block" onClick={wallet} disabled={busy || !walletThere}><Icon name="wallet" />{t("walletContinue")}</button>
-              {!walletThere && <p className="muted" style={{ fontSize: 13 }}>{t("noWallet")}</p>}
+              <WalletButton className="btn lg block" onPick={wallet} disabled={busy}><Icon name="wallet" />{t("walletContinue")}</WalletButton>
               <div className="row" style={{ gap: 10 }}>
                 <button className="btn off block" disabled>{t("googleSoon")}</button>
                 <button className="btn off block" disabled>{t("appleSoon")}</button>

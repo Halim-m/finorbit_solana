@@ -38,6 +38,7 @@
   "devDependencies": {
     "@finscope/config": "workspace:*",
     "@nestjs/testing": "^12.3.2",
+    "@noble/curves": "^1.9.7",
     "@swc/core": "^1.16.21",
     "@testcontainers/postgresql": "^12.2.1",
     "@types/node": "^24.0.0",

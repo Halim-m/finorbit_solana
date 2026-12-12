@@ -1,6 +1,6 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { Pool } from 'pg';
-import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { newWallet } from './wallet.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
 import { POOL } from '../src/shared/db/tokens.js';
 import { MAILER } from '../src/shared/kernel/mailer.js';
@@ -40,7 +40,7 @@ async function emailSession(email: string) {
   return res.json() as { accessToken: string; refreshToken: string; user: { id: number } };
 }
 async function walletSession() {
-  const account = privateKeyToAccount(generatePrivateKey());
+  const account = newWallet();
   const ch = (await call('POST', '/auth/siwe/nonce', { address: account.address })).json();
   const res = await call('POST', '/auth/siwe', { nonce: ch.nonce, signature: await account.signMessage({ message: ch.message }) });
   return res.json() as { accessToken: string; refreshToken: string; user: { id: number } };

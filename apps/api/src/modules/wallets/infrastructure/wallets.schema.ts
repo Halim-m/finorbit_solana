@@ -3,7 +3,7 @@ import { core } from '../../../shared/db/core.schema.js';
 
 export const wallets = core.table('wallets', {
   id: bigserial({ mode: 'number' }).primaryKey(),
-  address: text().notNull().unique(), // lowercase hex
+  address: text().notNull().unique(), // base58 Solana address, case kept
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 

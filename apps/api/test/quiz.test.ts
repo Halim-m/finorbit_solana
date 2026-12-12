@@ -1,7 +1,7 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { SessionResponse, type CampaignInput, type EligibilityEntry } from '@finscope/contracts';
 import { Pool } from 'pg';
-import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { newWallet, type TestWallet } from './wallet.js';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { POOL } from '../src/shared/db/tokens.js';
 import { buildApp, idToken } from './support.js';
@@ -71,7 +71,7 @@ async function createAndPublish(input: Partial<CampaignInput> & { eligible?: Eli
 }
 
 /** Proves `account` for the signed-in user. */
-async function linkWallet(token: string, account: ReturnType<typeof privateKeyToAccount>) {
+async function linkWallet(token: string, account: TestWallet) {
   const challenge = (await api('POST', '/wallets/nonce', token, { address: account.address })).json();
   return api('POST', '/wallets/verify', token, {
     nonce: challenge.nonce, signature: await account.signMessage({ message: challenge.message }),
@@ -81,7 +81,7 @@ async function linkWallet(token: string, account: ReturnType<typeof privateKeyTo
 /** A participant with a proven wallet; returns what is needed to play. */
 async function participant(email?: string) {
   const session = await newUser(email);
-  const account = privateKeyToAccount(generatePrivateKey());
+  const account = newWallet();
   expect((await linkWallet(session.accessToken, account)).statusCode).toBe(200);
   return { ...session, account, token: session.accessToken };
 }
@@ -202,7 +202,7 @@ describe('quiz', () => {
       expect((await api('POST', `/campaigns/${id}/join`, token)).json()).toEqual({ code: 'not_eligible' });
     }
     // the account frozen in keeps its place, whatever wallets it holds today
-    expect((await linkWallet(owner.token, privateKeyToAccount(generatePrivateKey()))).statusCode).toBe(200); // somewhere to be paid
+    expect((await linkWallet(owner.token, newWallet())).statusCode).toBe(200); // somewhere to be paid
     expect((await api('POST', `/campaigns/${id}/join`, owner.token)).statusCode).toBe(200);
     const done = await play(owner.token, id, QUESTIONS);
     expect(done.json()).toMatchObject({ finished: true, outcome: 'won', slotNo: 1 });
@@ -210,7 +210,7 @@ describe('quiz', () => {
 
   it('gives an account that owns several listed wallets one place, in its best tier', async () => {
     const owner = await participant();
-    const second = privateKeyToAccount(generatePrivateKey());
+    const second = newWallet();
     expect((await linkWallet(owner.token, second)).statusCode).toBe(200);
     const { id, published } = await createAndPublish({
       tiers: [{ name: 'Gold', rewardPerUser: '10', maxWinners: 5 }, { name: 'Silver', rewardPerUser: '5', maxWinners: 5 }],
@@ -241,7 +241,7 @@ describe('quiz', () => {
   });
 
   it('refuses to publish when no listed wallet belongs to an account yet', async () => {
-    const { published } = await createAndPublish({ eligible: [{ address: privateKeyToAccount(generatePrivateKey()).address, tierPosition: 0 }] });
+    const { published } = await createAndPublish({ eligible: [{ address: newWallet().address, tierPosition: 0 }] });
     expect(published.statusCode).toBe(422);
     expect(published.json().details.problems).toEqual(['no_eligible_accounts']);
   });

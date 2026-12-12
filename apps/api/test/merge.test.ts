@@ -1,6 +1,6 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { Pool } from 'pg';
-import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { newWallet, type TestWallet } from './wallet.js';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { POOL } from '../src/shared/db/tokens.js';
 import { MAILER } from '../src/shared/kernel/mailer.js';
@@ -28,12 +28,12 @@ async function emailAccount(email: string) {
   return (await flow.api('POST', '/auth/email/verify', undefined, { email, code: code() })).json() as { accessToken: string; refreshToken: string; user: { id: number } };
 }
 async function walletAccount() {
-  const account = privateKeyToAccount(generatePrivateKey());
+  const account = newWallet();
   const ch = (await flow.api('POST', '/auth/siwe/nonce', undefined, { address: account.address })).json();
   const s = (await flow.api('POST', '/auth/siwe', undefined, { nonce: ch.nonce, signature: await account.signMessage({ message: ch.message }) })).json();
   return { ...s, account } as { accessToken: string; refreshToken: string; user: { id: number }; account: typeof account };
 }
-async function mergeByWallet(token: string, account: ReturnType<typeof privateKeyToAccount>) {
+async function mergeByWallet(token: string, account: TestWallet) {
   const ch = (await flow.api('POST', '/wallets/nonce', token, { address: account.address })).json();
   return flow.api('POST', '/me/merge', token, { method: 'wallet', nonce: ch.nonce, signature: await account.signMessage({ message: ch.message }) });
 }
@@ -51,7 +51,7 @@ describe('merging accounts', () => {
     expect(merged.json().onboarded).toBe(true);
 
     const wallets = (await flow.api('GET', '/wallets', keeper.accessToken)).json().wallets;
-    expect(wallets.map((w: { address: string }) => w.address.toLowerCase())).toEqual([other.account.address.toLowerCase()]);
+    expect(wallets.map((w: { address: string }) => w.address)).toEqual([other.account.address]);
     expect(wallets[0].payout).toBe(true);
     expect((await flow.api('GET', '/support', keeper.accessToken)).json().requests).toHaveLength(1);
     expect(await count('wallet_proofs', other.user.id)).toBe(0);
@@ -68,7 +68,7 @@ describe('merging accounts', () => {
     const email = `old${Date.now()}@example.com`;
     const other = await emailAccount(email);
     // the other account also has a wallet: its signature is not enough, because the account is protected by an email
-    const wallet = privateKeyToAccount(generatePrivateKey());
+    const wallet = newWallet();
     const ch = (await flow.api('POST', '/wallets/nonce', other.accessToken, { address: wallet.address })).json();
     await flow.api('POST', '/wallets/verify', other.accessToken, { nonce: ch.nonce, signature: await wallet.signMessage({ message: ch.message }) });
     expect((await mergeByWallet(keeper.accessToken, wallet)).json()).toEqual({ code: 'merge_needs_email' });
@@ -120,12 +120,12 @@ describe('merging accounts', () => {
   it('refuses merging an account into itself or an unknown one', async () => {
     const a = await walletAccount();
     expect((await mergeByWallet(a.accessToken, a.account)).json()).toEqual({ code: 'merge_self' });
-    const stranger = privateKeyToAccount(generatePrivateKey());
+    const stranger = newWallet();
     expect((await mergeByWallet(a.accessToken, stranger)).json()).toEqual({ code: 'merge_not_found' });
   });
 });
 
-async function walletAccountSignIn(account: ReturnType<typeof privateKeyToAccount>) {
+async function walletAccountSignIn(account: TestWallet) {
   const ch = (await flow.api('POST', '/auth/siwe/nonce', undefined, { address: account.address })).json();
   return (await flow.api('POST', '/auth/siwe', undefined, { nonce: ch.nonce, signature: await account.signMessage({ message: ch.message }) })).json() as { user: { id: number } };
 }

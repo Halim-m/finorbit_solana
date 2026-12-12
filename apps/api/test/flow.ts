@@ -1,6 +1,6 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import { SessionResponse, type CampaignInput } from '@finscope/contracts';
-import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { newWallet } from './wallet.js';
 import { expect } from 'vitest';
 import { idToken } from './support.js';
 
@@ -28,7 +28,7 @@ export function createFlow(getApp: () => NestFastifyApplication, prefix: string)
 
   async function participant(email?: string) {
     const session = await newUser(email);
-    const account = privateKeyToAccount(generatePrivateKey());
+    const account = newWallet();
     const challenge = (await api('POST', '/wallets/nonce', session.accessToken, { address: account.address })).json();
     const verified = await api('POST', '/wallets/verify', session.accessToken, { nonce: challenge.nonce, signature: await account.signMessage({ message: challenge.message }) });
     expect(verified.statusCode).toBe(200);

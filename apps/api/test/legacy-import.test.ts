@@ -1,6 +1,6 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 import type { Pool } from 'pg';
-import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { newWallet, type TestWallet } from './wallet.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
 import { POOL } from '../src/shared/db/tokens.js';
 import { MAILER } from '../src/shared/kernel/mailer.js';
@@ -29,7 +29,7 @@ const run = (users: unknown[], dryRun: boolean, token: string | null = TOKEN) =>
   });
 
 const headers = { 'x-forwarded-for': '6.6.6.6, 9.9.9.9' };
-async function walletSignIn(account: ReturnType<typeof privateKeyToAccount>) {
+async function walletSignIn(account: TestWallet) {
   const ch = (await app.inject({ method: 'POST', url: '/auth/siwe/nonce', payload: { address: account.address }, headers })).json();
   const res = await app.inject({ method: 'POST', url: '/auth/siwe', payload: { nonce: ch.nonce, signature: await account.signMessage({ message: ch.message }) }, headers });
   expect(res.statusCode, res.body).toBe(200);
@@ -67,15 +67,15 @@ describe('legacy user import', () => {
   });
 
   it('brings the wallets along: the email and every wallet open the same account', async () => {
-    const [a, b, shared, theirs] = [0, 1, 2, 3].map(() => privateKeyToAccount(generatePrivateKey()));
+    const [a, b, shared, theirs] = [0, 1, 2, 3].map(() => newWallet());
     // someone already proved `theirs` in the app: their signature outranks the old system's record
     const other = await walletSignIn(theirs!);
     const people = [
-      { email: 'cuzdanli@example.com', name: 'Cüzdanlı', wallets: [a!.address, b!.address.toLowerCase(), shared!.address, theirs!.address, 'nope'] },
+      { email: 'cuzdanli@example.com', name: 'Cüzdanlı', wallets: [a!.address, ` ${b!.address} `, shared!.address, theirs!.address, 'nope', '0x' + 'ab'.repeat(20)] },
       { email: 'baska@example.com', wallets: [shared!.address] },
     ];
     const dry = (await run(people, true)).json();
-    expect(dry.wallets).toEqual({ received: 6, invalid: 1, conflicting: 1, linked: 2, already: 0, taken: 1 });
+    expect(dry.wallets).toEqual({ received: 7, invalid: 2, conflicting: 1, linked: 2, already: 0, taken: 1 });
     expect((await pool.query("select count(*)::int as n from core.wallet_proofs where source = 'legacy'")).rows[0].n).toBe(0);
 
     expect((await run(people, false)).json().wallets).toMatchObject({ linked: 2, taken: 1, conflicting: 1 });
@@ -86,8 +86,9 @@ describe('legacy user import', () => {
     expect((await walletSignIn(a!)).user.id).toBe(id);
     expect((await walletSignIn(b!)).user.id).toBe(id);
     const wallets = (await app.inject({ method: 'GET', url: '/wallets', headers: { authorization: `Bearer ${(await walletSignIn(a!)).accessToken}` } })).json().wallets;
-    expect(wallets.map((w: { address: string; payout: boolean }) => [w.address.toLowerCase(), w.payout]).sort())
-      .toEqual([[a!.address.toLowerCase(), true], [b!.address.toLowerCase(), false]].sort());
+    // base58 keeps its case: what was imported is shown exactly
+    expect(wallets.map((w: { address: string; payout: boolean }) => [w.address, w.payout]).sort())
+      .toEqual([[a!.address, true], [b!.address, false]].sort());
     // and so does the email
     expect((await emailSignIn('cuzdanli@example.com')).user.id).toBe(id);
     // the contested wallet went to nobody; the one proven in the app stayed where it was

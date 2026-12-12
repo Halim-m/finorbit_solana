@@ -1,6 +1,10 @@
 import { z } from 'zod';
 
-const Address = z.string().regex(/^0x[0-9a-fA-F]{40}$/);
+/** A Solana wallet address: base58, case-sensitive (never lowercase it). The server also checks it is on the curve. */
+export const SolanaAddress = z.string().trim().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
+/** The 64-byte ed25519 signature the wallet returns, base58 (86-88 chars) or base64 (88 chars) encoded. */
+export const WalletSignature = z.string().trim().min(64).max(128).regex(/^[A-Za-z0-9+/]+={0,2}$/);
+const Address = SolanaAddress;
 
 export const NonceBody = z.object({ address: Address, captchaToken: z.string().max(4096).optional() });
 export const NonceResponse = z.object({
@@ -10,7 +14,7 @@ export const NonceResponse = z.object({
 });
 export const VerifyBody = z.object({
   nonce: z.string().min(8).max(64),
-  signature: z.string().min(132).max(8192),
+  signature: WalletSignature,
 });
 export const PayoutBody = z.object({ address: Address });
 

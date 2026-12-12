@@ -22,7 +22,7 @@ export interface WalletRepository {
   deleteProof(userId: number, walletId: number): Promise<boolean>;
   listProofs(userId: number): Promise<WalletProofView[]>;
   hasProof(userId: number, walletId: number): Promise<boolean>;
-  /** Current proof owner of each (lowercase) address; unproven addresses are left out. */
+  /** Current proof owner of each (base58) address; unproven addresses are left out. */
   ownersOf(addresses: string[]): Promise<Map<string, number>>;
   getPayoutWalletId(userId: number): Promise<number | null>;
   setPayoutWalletId(userId: number, walletId: number | null): Promise<void>;

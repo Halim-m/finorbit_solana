@@ -5,6 +5,7 @@ import { loadEnv } from '../src/shared/config/env.js';
 import { MAILER } from '../src/shared/kernel/mailer.js';
 import type { ConsoleMailer } from '../src/shared/mail/console-mailer.js';
 import { buildApp } from './support.js';
+import { newWallet } from './wallet.js';
 
 // stands in for Cloudflare: "pass" passes, anything else fails, nothing is "missing"
 const verifier: CaptchaVerifier = { verify: async (token) => (!token ? 'missing' : token === 'pass' ? 'ok' : 'failed') };
@@ -20,7 +21,7 @@ const post = (url: string, payload: object) =>
 
 describe('sign-in challenge', () => {
   it('is required for email codes and wallet nonces: none is captcha_required, a bad one captcha_failed', async () => {
-    const address = '0x' + '1'.repeat(40);
+    const address = newWallet().address;
     for (const [url, body] of [['/auth/email/request', { email: 'cap@example.com' }], ['/auth/siwe/nonce', { address }]] as const) {
       const none = await post(url, body);
       expect(none.statusCode, url).toBe(422);

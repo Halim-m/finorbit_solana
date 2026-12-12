@@ -37,6 +37,8 @@ export function errorKey(error: unknown): Key {
       case "chain_not_supported": return "chainUnsupported";
       case "balance_unavailable": return "balanceUnavailable";
       case "support_daily_limit": return "supportLimit";
+      case "invalid_address": return "invalidWallet";
+      case "signature_mismatch": case "nonce_invalid": return "walletSignFailed";
     }
   }
   return "somethingWrong";
