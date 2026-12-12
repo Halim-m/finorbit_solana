@@ -121,3 +121,54 @@ export const TokenAnalysis = z.object({
   holders: HolderList.shape.holders,
 });
 export type TokenAnalysis = z.infer<typeof TokenAnalysis>;
+
+/** GET /admin/wallets/:address/analysis: a Solana wallet read through CoinGecko's wallet endpoints. */
+export const WalletSegment = z.enum([
+  'whale', 'mid_size', 'small', 'bot_like', 'active_trader', 'occasional', 'dormant', 'stable_heavy', 'long_tail', 'concentrated', 'in_profit', 'in_loss',
+]);
+export type WalletSegment = z.infer<typeof WalletSegment>;
+
+export const WalletAnalysis = z.object({
+  address: z.string(),
+  totalValueUsd: z.number(),
+  holdingsCount: z.number().int(),
+  /** The biggest holdings, with how deep each token's pools are. */
+  holdings: z.array(z.object({
+    mint: z.string(), native: z.boolean(), name: z.string(), symbol: z.string(), coinId: z.string().nullable(), balance: z.string(),
+    priceUsd: z.number().nullable(), valueUsd: z.number().nullable(), change24hPct: z.number().nullable(), liquidityUsd: z.number().nullable(),
+  })),
+  pnl: z.object({
+    realizedUsd: z.number().nullable(),
+    unrealizedUsd: z.number().nullable(),
+    tokensTraded: z.number().int().nullable(),
+    tokens: z.array(z.object({
+      mint: z.string(), symbol: z.string(), name: z.string(), realizedUsd: z.number().nullable(), unrealizedUsd: z.number().nullable(),
+      buys: z.number().int(), sells: z.number().int(), boughtUsd: z.number().nullable(), soldUsd: z.number().nullable(),
+    })),
+  }).nullable(),
+  activity: z.object({
+    sampled: z.number().int(), trades24h: z.number().int(), trades7d: z.number().int(), lastTradeAt: z.string().nullable(),
+    buys: z.number().int(), sells: z.number().int(), volumeUsd: z.number(),
+    recent: z.array(z.object({
+      txHash: z.string(), at: z.string(), kind: z.enum(['buy', 'sell']), from: z.string(), to: z.string(),
+      fromAmount: z.string(), toAmount: z.string(), volumeUsd: z.number().nullable(), dex: z.string().nullable(),
+    })),
+  }),
+  segments: z.array(WalletSegment),
+  /** Live holding campaigns and the tier this wallet's holding would reach now (an estimate: joining re-reads the chain). */
+  campaigns: z.array(z.object({
+    id: z.number().int(), title: z.object({ tr: z.string(), en: z.string() }), valueUsd: z.string(), tier: z.string().nullable(), rewardPerUser: z.string().nullable(),
+  })),
+  ...Attribution,
+});
+export type WalletAnalysis = z.infer<typeof WalletAnalysis>;
+
+/** GET /admin/market/active-wallets: wallets trading Solana's trending pools right now (CoinGecko pool trades). */
+export const ActiveWallets = z.object({
+  wallets: z.array(z.object({
+    address: z.string(), lastTradeAt: z.string(), kind: z.enum(['buy', 'sell']), symbol: z.string(), pool: z.string(),
+    dex: z.string().nullable(), volumeUsd: z.number().nullable(),
+  })),
+  ...Attribution,
+});
+export type ActiveWallets = z.infer<typeof ActiveWallets>;

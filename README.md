@@ -25,6 +25,9 @@ account** to see the campaigns straight away. The demo account is shared, so it 
    password in our submission notes.
    - *Token analysis*: type any CoinGecko coin id or Solana mint (`bonk`, `popcat`, a pump.fun mint) to get the market
      card, the health checks with GeckoTerminal's score and the biggest holders.
+   - *Wallet analysis*: pick one of the twenty wallets trading Solana's trending pools right now (or paste any wallet)
+     to see its holdings and their liquidity, realized and unrealized PnL, latest trades, a profile (whale, bot-like,
+     long-tail heavy, in profit…) and the live campaigns it could join, at which tier.
    - *Create from CoinGecko*: preview the campaign Finorbit drafts for that token: brief, key facts and questions with
      the correct answers, all computed from CoinGecko data.
    - *Campaigns*: every campaign with its questions and answers, tiers, winners and payouts. The ended *Raydium (RAY)
@@ -50,7 +53,8 @@ stood on 12 December. **Everything after the first commit was built during the h
 | Sharing | None | **Solana Action / Blink** to claim a reward from X or any Blink client |
 | "Hold a token" tasks | viem `balanceOf` | SPL and Token-2022 balance over Solana RPC |
 | Token risk | None | **Token health card** on every campaign page: contract authorities, honeypot flag, holder concentration, deployer holding, liquidity, pool age, 24h buys and sells, volume vs liquidity, volatility, drawdown and circulating supply, with an overall risk level |
-| Admin console | Turkish, campaigns only | English; **Token analysis** page (market, health, top holders, one click to a campaign); a **read-only jury account** |
+| Admin console | Turkish, campaigns only | English; **Token analysis** page (market, health, top holders, one click to a campaign); **Wallet analysis** page; a **read-only jury account** |
+| Wallet analysis | Our own analytics database | **CoinGecko wallet endpoints**: holdings, PnL and trades of any Solana wallet, a rule-based profile, and which live campaigns it would qualify for |
 
 ## How CoinGecko API is used
 
@@ -67,6 +71,10 @@ identical concurrent requests share one call, and failures are remembered briefl
 | `/onchain/simple/networks/solana/token_price/{mints}` | Pricing a person's holdings when they join a holding campaign |
 | `/onchain/networks/solana/trending_pools`, `/new_pools` | "Trending on Solana" discover strip |
 | `/onchain/networks/solana/pools/{pool}/ohlcv/hour` | Sparkline for tokens without a coin id |
+| `/onchain/networks/solana/pools/{pool}/trades` | Console: wallets trading the trending pools right now, to try the wallet analysis on |
+| `/onchain/wallets/{address}/balances` | Wallet analysis: holdings with USD value and each token's liquidity; matching live holding campaigns and tiers |
+| `/onchain/wallets/{address}/pnl` | Wallet analysis: realized and unrealized PnL, per token |
+| `/onchain/networks/solana/wallets/{address}/trades` | Wallet analysis: latest trades, trades per day and week (bot-like or human) |
 
 **Questions from data, deterministic, no LLM** (`apps/api/src/modules/market/domain/campaign-draft.ts`). Templates
 cover category, launch period, the DEX of the deepest pool, market cap rank range, the top-10 holders' share, holder

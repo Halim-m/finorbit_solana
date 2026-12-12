@@ -1,4 +1,4 @@
-import type { CoinInfo, Holder, OnchainToken, OnchainTokenInfo, Pool, TokenBalance } from '../domain/market.js';
+import type { CoinInfo, Holder, OnchainToken, OnchainTokenInfo, Pool, TokenBalance, Trade, WalletBalances, WalletPnl } from '../domain/market.js';
 
 /**
  * CoinGecko, as this app needs it. Every method throws DomainError('unavailable', 'market_unavailable') when there is
@@ -16,6 +16,14 @@ export interface MarketData {
   newPools(): Promise<Pool[]>;
   /** About a week of closing prices for a pool's base token, oldest first. */
   poolPrices7d(poolAddress: string): Promise<number[]>;
+  /** The latest trades in a pool, newest first. */
+  poolTrades(poolAddress: string): Promise<Trade[]>;
+  /** A Solana wallet's holdings with USD values; null when CoinGecko does not know the wallet. */
+  walletBalances(address: string): Promise<WalletBalances | null>;
+  /** A Solana wallet's realized and unrealized PnL, per token; null when it never traded. */
+  walletPnl(address: string): Promise<WalletPnl | null>;
+  /** A Solana wallet's latest DEX trades, newest first. */
+  walletTrades(address: string): Promise<Trade[]>;
 }
 
 /** Token balances on Solana mainnet (where the real tokens live, whatever cluster rewards run on). */

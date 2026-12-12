@@ -113,6 +113,64 @@ export interface Holder {
   valueUsd: number | null;
 }
 
+/** One holding of a wallet (`/onchain/wallets/{address}/balances`), valued by CoinGecko. */
+export interface WalletHolding {
+  mint: string;
+  native: boolean;
+  name: string;
+  symbol: string;
+  coinId: string | null;
+  /** Whole tokens, as CoinGecko gives them. */
+  balance: string;
+  priceUsd: number | null;
+  valueUsd: number | null;
+  change24hPct: number | null;
+  /** Total pool reserves of the token: how easily the holding could be sold. */
+  liquidityUsd: number | null;
+}
+
+export interface WalletBalances {
+  totalValueUsd: number;
+  holdingsCount: number;
+  /** Biggest first. */
+  holdings: WalletHolding[];
+}
+
+/** Trading stats of a wallet in one token (`/onchain/wallets/{address}/pnl`). */
+export interface TokenPnl {
+  mint: string;
+  name: string;
+  symbol: string;
+  realizedUsd: number | null;
+  unrealizedUsd: number | null;
+  buys: number;
+  sells: number;
+  boughtUsd: number | null;
+  soldUsd: number | null;
+}
+
+export interface WalletPnl {
+  realizedUsd: number | null;
+  unrealizedUsd: number | null;
+  tokensTraded: number | null;
+  tokens: TokenPnl[];
+}
+
+/** A DEX trade (a pool's or a wallet's trades). */
+export interface Trade {
+  txHash: string;
+  at: string;
+  trader: string;
+  kind: 'buy' | 'sell';
+  fromMint: string;
+  toMint: string;
+  fromAmount: string;
+  toAmount: string;
+  volumeUsd: number | null;
+  poolAddress: string | null;
+  dex: string | null;
+}
+
 /** Raw token balance of some wallets for one mint. */
 export interface TokenBalance {
   units: bigint;

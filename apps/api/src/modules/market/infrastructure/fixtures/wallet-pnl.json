@@ -1,0 +1,73 @@
+{
+ "data": {
+  "id": "HYe4vSaEGqQKnDrxWDrk3o5H2gznv7qtij5G6NNG8WHd",
+  "type": "wallet_pnl",
+  "attributes": {
+   "wallet_address": "HYe4vSaEGqQKnDrxWDrk3o5H2gznv7qtij5G6NNG8WHd",
+   "total_realized_pnl_usd": "31047510.654258966",
+   "total_unrealized_pnl_usd": "-13472055.351812389",
+   "total_tokens": 382,
+   "networks": [
+    {
+     "network": "solana",
+     "realized_pnl_usd": "31047510.654258966",
+     "unrealized_pnl_usd": "-13472055.351812389",
+     "tokens": 382
+    }
+   ],
+   "token_stats": [
+    {
+     "network": "solana",
+     "address": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+     "name": "USDT",
+     "symbol": "USDT",
+     "decimals": 6,
+     "realized_pnl_usd": "12846300.0718751",
+     "unrealized_pnl_usd": null,
+     "average_buy_price_usd": "1.000447143427421027842805198",
+     "average_sell_price_usd": "0.99975873682011448323965566",
+     "total_buy_count": 5172315,
+     "total_sell_count": 5671973,
+     "total_buy_token_amount": "143426902.42284",
+     "total_sell_token_amount": "156375062.436267",
+     "total_buy_usd": "143491034.81957373",
+     "total_sell_usd": "156337334.89144883"
+    },
+    {
+     "network": "solana",
+     "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "name": "USD Coin",
+     "symbol": "USDC",
+     "decimals": 6,
+     "realized_pnl_usd": "10428665.3279893",
+     "unrealized_pnl_usd": null,
+     "average_buy_price_usd": "1.000480469387846825852054762795257485365820783",
+     "average_sell_price_usd": "0.999729177633184428897026965883580416562326544",
+     "total_buy_count": 18083644,
+     "total_sell_count": 17113853,
+     "total_buy_token_amount": "1697641797.180916",
+     "total_sell_token_amount": "1709349057.381414",
+     "total_buy_usd": "1698457462.0959907",
+     "total_sell_usd": "1708886127.42398"
+    },
+    {
+     "network": "solana",
+     "address": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+     "name": "OFFICIAL TRUMP",
+     "symbol": "TRUMP",
+     "decimals": 6,
+     "realized_pnl_usd": "2041806.52440995",
+     "unrealized_pnl_usd": null,
+     "average_buy_price_usd": "6.061270358701246254404934696",
+     "average_sell_price_usd": "6.061344073606297289480627002",
+     "total_buy_count": 503628,
+     "total_sell_count": 555802,
+     "total_buy_token_amount": "71908276.54373099",
+     "total_sell_token_amount": "72244259.0895",
+     "total_buy_usd": "435855505.15980875",
+     "total_sell_usd": "437897311.6842187"
+    }
+   ]
+  }
+ }
+}

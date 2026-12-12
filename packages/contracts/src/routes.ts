@@ -28,7 +28,7 @@ import {
   ResultView,
 } from './campaigns.js';
 import { HealthResponse } from './health.js';
-import { FromCoinGeckoBody, HolderList, TokenAnalysis, TokenHealth, TokenMarket, TrendingResponse } from './market.js';
+import { ActiveWallets, FromCoinGeckoBody, HolderList, TokenAnalysis, TokenHealth, TokenMarket, TrendingResponse, WalletAnalysis } from './market.js';
 import { MergeBody } from './accounts.js';
 import { ConnectExchangeBody, ExchangeList, ExchangeStatsList, ExchangeTradeDays, ExchangeView } from './exchanges.js';
 import { RequirementAdmin, RequirementAdminList, RequirementInput, SocialState, StepsView, TelegramConfirmBody, TelegramStartResponse, XCallbackQuery, XStartBody, XStartResponse } from './social.js';
@@ -625,6 +625,20 @@ export const routes = {
     summary: 'Analyse a token by CoinGecko coin id or Solana mint: market card, health checks and top holders (CoinGecko)',
     auth: true,
     responses: { 200: TokenAnalysis },
+  },
+  adminActiveWallets: {
+    method: 'get',
+    path: '/admin/market/active-wallets',
+    summary: 'Twenty wallets trading Solana\'s trending pools right now (CoinGecko pool trades), to try the wallet analysis on',
+    auth: true,
+    responses: { 200: ActiveWallets },
+  },
+  adminWalletAnalysis: {
+    method: 'get',
+    path: '/admin/wallets/{address}/analysis',
+    summary: 'A Solana wallet through CoinGecko: holdings and their liquidity, realized and unrealized PnL, recent trades, a profile, and the live holding campaigns it would qualify for',
+    auth: true,
+    responses: { 200: WalletAnalysis },
   },
   adminCampaignFromCoinGeckoPreview: {
     method: 'post',

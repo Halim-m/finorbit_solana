@@ -9,6 +9,7 @@ import { buildApp } from './support.js';
 
 const MINT = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
 const OTHER = '3yEaiiDXzAsvSkEpoksMH6UPMhoMym1bwDTfqyd4pump';
+const TRADER_A = 'HYe4vSaEGqQKnDrxWDrk3o5H2gznv7qtij5G6NNG8WHd';
 
 // what the chain holds per owner (base units, 5 decimals like BONK) and whether the outside world answers
 const held = new Map<string, bigint>();
@@ -47,6 +48,25 @@ const market: MarketData = {
   ]),
   newPools: async () => [],
   poolPrices7d: async () => [1, 2],
+  poolTrades: async (pool) => (down ? fail() : [1, 2, 3].map((i) => ({
+    txHash: `${pool}-${i}`, at: new Date(Date.now() - i * 60_000).toISOString(), trader: i === 3 ? TRADER_A : `${pool.slice(0, 6)}Trader${i}`.padEnd(44, '1').slice(0, 44),
+    kind: 'buy' as const, fromMint: 'So11111111111111111111111111111111111111112', toMint: OTHER, fromAmount: '1', toAmount: '100', volumeUsd: 150, poolAddress: pool, dex: 'pumpswap',
+  }))),
+  walletBalances: async (address) => (down ? fail() : address === TRADER_A ? {
+    totalValueUsd: 12_500, holdingsCount: 3, holdings: [
+      { mint: '11111111111111111111111111111111', native: true, name: 'Solana', symbol: 'SOL', coinId: 'solana', balance: '50', priceUsd: 200, valueUsd: 10_000, change24hPct: 1, liquidityUsd: 1e10 },
+      { mint: MINT, native: false, name: 'Bonk', symbol: 'Bonk', coinId: 'bonk', balance: '100000000', priceUsd: 0.00002, valueUsd: 2_000, change24hPct: 2, liquidityUsd: 500_000 },
+      { mint: OTHER, native: false, name: 'Heartbeat', symbol: 'BEAT', coinId: null, balance: '1000', priceUsd: 0.5, valueUsd: 500, change24hPct: 40, liquidityUsd: 90_000 },
+    ],
+  } : null),
+  walletPnl: async () => ({ realizedUsd: 1_200, unrealizedUsd: -300, tokensTraded: 2, tokens: [
+    { mint: MINT, name: 'Bonk', symbol: 'Bonk', realizedUsd: 1_000, unrealizedUsd: -100, buys: 4, sells: 2, boughtUsd: 3_000, soldUsd: 4_000 },
+    { mint: OTHER, name: 'Heartbeat', symbol: 'BEAT', realizedUsd: 200, unrealizedUsd: -200, buys: 1, sells: 1, boughtUsd: 100, soldUsd: 300 },
+  ] }),
+  walletTrades: async (address) => Array.from({ length: address === TRADER_A ? 12 : 0 }, (_, i) => ({
+    txHash: `w${i}`, at: new Date(Date.now() - i * 3_600_000).toISOString(), trader: address, kind: (i % 2 ? 'sell' : 'buy') as 'buy' | 'sell',
+    fromMint: 'So11111111111111111111111111111111111111112', toMint: MINT, fromAmount: '1', toAmount: '50000', volumeUsd: 200, poolAddress: null, dex: 'orca',
+  })),
 };
 const balances: TokenBalances = {
   balanceOf: async (owners, mint) => {
@@ -234,5 +254,37 @@ describe('market data', () => {
     }
     expect((await flow.api('GET', '/admin/market/analysis/nope', admin.accessToken)).json()).toEqual({ code: 'coin_not_found' });
     expect((await flow.api('GET', '/admin/market/analysis/bonk', (await flow.newUser()).accessToken)).statusCode).toBe(403);
+  });
+
+  it('analyses a wallet through CoinGecko and matches it to live holding campaigns', async () => {
+    const { id } = await flow.createAndPublish(admin.accessToken, { eligibility: 'holding', tiers, tokenAddress: MINT });
+    const res = await flow.api('GET', `/admin/wallets/${TRADER_A}/analysis`, admin.accessToken);
+    expect(res.statusCode, res.body).toBe(200);
+    const w = res.json();
+    expect(w).toMatchObject({ address: TRADER_A, totalValueUsd: 12_500, holdingsCount: 3, source: 'coingecko' });
+    expect(w.holdings.map((h: { symbol: string }) => h.symbol)).toEqual(['SOL', 'Bonk', 'BEAT']);
+    expect(w.pnl).toMatchObject({ realizedUsd: 1_200, unrealizedUsd: -300 });
+    expect(w.activity).toMatchObject({ sampled: 12, trades24h: 12, buys: 6, sells: 6, volumeUsd: 2_400 });
+    expect(w.activity.recent[0]).toMatchObject({ kind: 'buy', from: 'SOL', to: 'Bonk', dex: 'orca' });
+    expect(w.segments).toEqual(['mid_size', 'active_trader', 'concentrated', 'in_profit']); // SOL is 80% of it
+    // $2,000 of BONK reaches the $1,000 Whale tier
+    expect(w.campaigns).toContainEqual({ id, title: expect.anything(), valueUsd: '2000.000000', tier: 'Whale', rewardPerUser: '20.000000' });
+
+    const empty = (await flow.api('GET', '/admin/wallets/51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j/analysis', admin.accessToken)).json();
+    expect(empty).toMatchObject({ totalValueUsd: 0, holdings: [], segments: ['small', 'dormant', 'in_profit'] });
+    expect(empty.campaigns.find((c: { id: number }) => c.id === id)).toMatchObject({ valueUsd: '0.000000', tier: null });
+
+    expect((await flow.api('GET', '/admin/wallets/not-a-wallet/analysis', admin.accessToken)).json()).toEqual({ code: 'invalid_wallet' });
+    expect((await flow.api('GET', `/admin/wallets/${TRADER_A}/analysis`, (await flow.newUser()).accessToken)).statusCode).toBe(403);
+  });
+
+  it('lists wallets trading the trending pools, one entry per wallet', async () => {
+    const res = await flow.api('GET', '/admin/market/active-wallets', admin.accessToken);
+    expect(res.statusCode, res.body).toBe(200);
+    const { wallets } = res.json();
+    // the one trending long-tail token (SOL's pool is skipped), its latest trades, each trader once
+    expect(wallets.map((w: { address: string }) => w.address)).toContain(TRADER_A);
+    expect(new Set(wallets.map((w: { address: string }) => w.address)).size).toBe(wallets.length);
+    expect(wallets[0]).toMatchObject({ kind: 'buy', symbol: 'BEAT', dex: 'PumpSwap', volumeUsd: 150 });
   });
 });

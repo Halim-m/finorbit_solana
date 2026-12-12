@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ENV, type Env } from '../../../shared/config/env.js';
 import { DomainError } from '../../../shared/kernel/domain-error.js';
-import { decimalString, type CoinInfo, type Holder, type OnchainToken, type OnchainTokenInfo, type Pool, type PoolToken } from '../domain/market.js';
+import { decimalString, type CoinInfo, type Holder, type OnchainToken, type OnchainTokenInfo, type Pool, type PoolToken, type Trade, type WalletBalances, type WalletPnl } from '../domain/market.js';
 import type { MarketData } from '../ports/market-ports.js';
 
 const TIMEOUT_MS = 6_000;
@@ -34,6 +34,26 @@ function trades(v: unknown): Pool['trades24h'] {
   const t = obj(v);
   const [buys, sells, buyers, sellers] = [num(t['buys']), num(t['sells']), num(t['buyers']), num(t['sellers'])];
   return buys === null || sells === null ? null : { buys, sells, buyers: buyers ?? 0, sellers: sellers ?? 0 };
+}
+
+/** A JSON:API trade list, newest first. */
+function tradeList(json: unknown, pool: string | null): Trade[] {
+  return arr(obj(json)['data']).map((item) => {
+    const a = obj(obj(item)['attributes']);
+    return {
+      txHash: String(a['tx_hash'] ?? ''),
+      at: String(a['block_timestamp'] ?? ''),
+      trader: String(a['tx_from_address'] ?? ''),
+      kind: a['kind'] === 'sell' ? ('sell' as const) : ('buy' as const),
+      fromMint: String(a['from_token_address'] ?? ''),
+      toMint: String(a['to_token_address'] ?? ''),
+      fromAmount: String(a['from_token_amount'] ?? '0'),
+      toAmount: String(a['to_token_amount'] ?? '0'),
+      volumeUsd: num(a['volume_in_usd']),
+      poolAddress: str(a['pool_address']) ?? pool,
+      dex: str(a['pool_dex']),
+    };
+  }).filter((t) => t.txHash !== '' && t.trader !== '').sort((x, y) => y.at.localeCompare(x.at));
 }
 
 class NotFound extends Error {}
@@ -242,6 +262,60 @@ export class CoinGeckoClient implements MarketData {
       .sort((a, b) => (num(a[0]) ?? 0) - (num(b[0]) ?? 0))
       .map((row) => num(row[4]))
       .filter((n): n is number => n !== null);
+  }
+
+  async poolTrades(poolAddress: string): Promise<Trade[]> {
+    const json = await this.maybe(`/onchain/networks/solana/pools/${poolAddress}/trades`, PRICE_TTL, (j) => j);
+    return tradeList(json, poolAddress);
+  }
+
+  walletBalances(address: string): Promise<WalletBalances | null> {
+    return this.maybe(`/onchain/wallets/${address}/balances?networks=solana&sort=value_usd_desc&per_page=50`, PRICE_TTL, (json) => {
+      const a = obj(obj(obj(json)['data'])['attributes']);
+      return {
+        totalValueUsd: num(a['total_value_usd']) ?? 0,
+        holdingsCount: num(a['total_holdings']) ?? 0,
+        holdings: arr(a['balances']).map((b) => {
+          const h = obj(b);
+          return {
+            mint: String(h['address'] ?? ''),
+            native: h['token_type'] === 'native',
+            name: String(h['name'] ?? ''),
+            symbol: String(h['symbol'] ?? ''),
+            coinId: str(h['coingecko_coin_id']),
+            balance: String(h['balance'] ?? '0'),
+            priceUsd: num(h['price_usd']),
+            valueUsd: num(h['value_usd']),
+            change24hPct: num(h['h24_price_change_percentage']),
+            liquidityUsd: num(h['total_reserve_in_usd']),
+          };
+        }).filter((h) => h.mint !== ''),
+      };
+    });
+  }
+
+  walletPnl(address: string): Promise<WalletPnl | null> {
+    return this.maybe(`/onchain/wallets/${address}/pnl?networks=solana&per_page=100`, INFO_TTL, (json) => {
+      const a = obj(obj(obj(json)['data'])['attributes']);
+      return {
+        realizedUsd: num(a['total_realized_pnl_usd']),
+        unrealizedUsd: num(a['total_unrealized_pnl_usd']),
+        tokensTraded: num(a['total_tokens']),
+        tokens: arr(a['token_stats']).map((t) => {
+          const s = obj(t);
+          return {
+            mint: String(s['address'] ?? ''), name: String(s['name'] ?? ''), symbol: String(s['symbol'] ?? ''),
+            realizedUsd: num(s['realized_pnl_usd']), unrealizedUsd: num(s['unrealized_pnl_usd']),
+            buys: num(s['total_buy_count']) ?? 0, sells: num(s['total_sell_count']) ?? 0,
+            boughtUsd: num(s['total_buy_usd']), soldUsd: num(s['total_sell_usd']),
+          };
+        }).filter((t) => t.mint !== ''),
+      };
+    });
+  }
+
+  async walletTrades(address: string): Promise<Trade[]> {
+    return tradeList(await this.maybe(`/onchain/networks/solana/wallets/${address}/trades?per_page=100`, PRICE_TTL, (j) => j), null);
   }
 
   /** A JSON:API pool list with its `included` tokens and DEXes. */

@@ -9,15 +9,19 @@ import {
   type TokenMarket,
   type TrendingResponse,
   type TrendingToken,
+  type ActiveWallets,
+  type WalletAnalysis,
 } from '@finscope/contracts';
 import { CLOCK, type Clock } from '../../../shared/kernel/clock.js';
 import { DomainError } from '../../../shared/kernel/domain-error.js';
 import { buildCampaignDraft, type Draft } from '../domain/campaign-draft.js';
 import { assessTokenHealth } from '../domain/token-health.js';
-import { byLiquidity, distinctBaseTokens, formatFixed, valueUsd, type Pool } from '../domain/market.js';
+import { byLiquidity, distinctBaseTokens, formatFixed, valueUsd, type Pool, type Trade } from '../domain/market.js';
+import { walletActivity, walletSegments } from '../domain/wallet-profile.js';
 import { MARKET_DATA, TOKEN_BALANCES, type MarketData, type TokenBalances } from '../ports/market-ports.js';
 
 const TRENDING_SIZE = 12;
+const ACTIVE_WALLETS = 20;
 // brand-new pools are mostly noise; only those with some depth make the strip
 const NEW_POOL_MIN_LIQUIDITY = 10_000;
 
@@ -94,6 +98,64 @@ export class MarketService {
       this.market.topHolders(mint).catch(() => []),
     ]);
     return { market, health, holders };
+  }
+
+  /**
+   * A Solana wallet through CoinGecko's wallet endpoints: biggest holdings with their liquidity, PnL, latest trades and
+   * a rule-based profile. `valueOf` gives the USD value it holds of any mint (for campaign tiers), "0" when none.
+   */
+  async walletAnalysis(address: string): Promise<{ view: Omit<WalletAnalysis, 'campaigns'>; valueOf: (mint: string) => string }> {
+    const [balances, pnl, trades] = await Promise.all([
+      this.market.walletBalances(address),
+      this.market.walletPnl(address).catch(() => null),
+      this.market.walletTrades(address).catch(() => [] as Trade[]),
+    ]);
+    const now = this.clock.now();
+    const activity = walletActivity(trades, now);
+    const symbols = new Map<string, string>([
+      ['So11111111111111111111111111111111111111112', 'SOL'],
+      ...(balances?.holdings ?? []).map((h) => [h.mint, h.symbol] as [string, string]),
+      ...(pnl?.tokens ?? []).map((t) => [t.mint, t.symbol] as [string, string]),
+    ]);
+    const label = (mint: string) => symbols.get(mint) || `${mint.slice(0, 4)}…`;
+    const magnitude = (t: { realizedUsd: number | null; unrealizedUsd: number | null }) => Math.abs(t.realizedUsd ?? 0) + Math.abs(t.unrealizedUsd ?? 0);
+    const view: Omit<WalletAnalysis, 'campaigns'> = {
+      address,
+      totalValueUsd: balances?.totalValueUsd ?? 0,
+      holdingsCount: balances?.holdingsCount ?? 0,
+      holdings: (balances?.holdings ?? []).slice(0, 15),
+      pnl: pnl && { ...pnl, tokens: [...pnl.tokens].sort((a, b) => magnitude(b) - magnitude(a)).slice(0, 10) },
+      activity: {
+        ...activity,
+        recent: trades.slice(0, 10).map((t) => ({
+          txHash: t.txHash, at: t.at, kind: t.kind, from: label(t.fromMint), to: label(t.toMint),
+          fromAmount: t.fromAmount, toAmount: t.toAmount, volumeUsd: t.volumeUsd, dex: t.dex,
+        })),
+      },
+      segments: walletSegments({ balances, pnl, activity, now }),
+      ...this.attribution(),
+    };
+    const values = new Map((balances?.holdings ?? []).map((h) => [h.mint, h.valueUsd ?? 0]));
+    return { view, valueOf: (mint) => (values.get(mint) ?? 0).toFixed(6) };
+  }
+
+  /** Twenty wallets trading Solana's trending pools right now, taken in turn from each pool's latest trades. */
+  async activeWallets(): Promise<ActiveWallets> {
+    const pools = distinctBaseTokens(await this.market.trendingPools()).slice(0, 8);
+    const lists = await Promise.all(pools.map((p) => this.market.poolTrades(p.address).catch(() => [] as Trade[])));
+    const picked = new Map<string, ActiveWallets['wallets'][number]>();
+    for (let round = 0; picked.size < ACTIVE_WALLETS && lists.some((l) => l.length > round); round++) {
+      lists.forEach((trades, i) => {
+        const t = trades[round];
+        if (!t || picked.size >= ACTIVE_WALLETS || picked.has(t.trader)) return;
+        const pool = pools[i]!;
+        picked.set(t.trader, {
+          address: t.trader, lastTradeAt: t.at, kind: t.kind, symbol: pool.baseToken?.symbol ?? pool.name.split(' / ')[0] ?? '',
+          pool: pool.name, dex: pool.dex || null, volumeUsd: t.volumeUsd,
+        });
+      });
+    }
+    return { wallets: [...picked.values()], ...this.attribution() };
   }
 
   /** A Solana mint as given, or the Solana mint of a CoinGecko coin id. */

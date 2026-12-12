@@ -1,6 +1,6 @@
 import { Controller, Get, Param, UseGuards } from '@nestjs/common';
 import { isSolanaAddress } from '@finscope/chain';
-import type { HolderList, TokenAnalysis, TrendingResponse } from '@finscope/contracts';
+import type { ActiveWallets, HolderList, TokenAnalysis, TrendingResponse } from '@finscope/contracts';
 import { RateLimit } from '../../../shared/http/rate-limit.guard.js';
 import { DomainError } from '../../../shared/kernel/domain-error.js';
 import { AdminGuard, AuthGuard, JuryCanRead } from '../../identity/index.js';
@@ -30,6 +30,14 @@ export class MarketAdminController {
   holders(@Param('mint') mint: string): Promise<HolderList> {
     if (!isSolanaAddress(mint)) throw new DomainError('invalid', 'invalid_mint');
     return this.market.holders(mint);
+  }
+
+  /** Wallets trading Solana's trending pools right now, to try the wallet analysis on. */
+  @Get('active-wallets')
+  @JuryCanRead()
+  @RateLimit({ bucket: 'market-analysis', limit: 30, windowSeconds: 60, by: 'user', scope: 'local' })
+  activeWallets(): Promise<ActiveWallets> {
+    return this.market.activeWallets();
   }
 
   /** A CoinGecko coin id or a Solana mint: market card, health checks and top holders, for the console. */

@@ -1,0 +1,81 @@
+{
+ "data": {
+  "id": "HYe4vSaEGqQKnDrxWDrk3o5H2gznv7qtij5G6NNG8WHd",
+  "type": "wallet_balance",
+  "attributes": {
+   "wallet_address": "HYe4vSaEGqQKnDrxWDrk3o5H2gznv7qtij5G6NNG8WHd",
+   "total_value_usd": "2811.63702220879",
+   "total_holdings": 634,
+   "networks": [
+    {
+     "network": "solana",
+     "value_usd": "2811.63702220879",
+     "holdings": 634,
+     "last_updated_at": "2026-12-12T17:43:35Z"
+    }
+   ],
+   "balances": [
+    {
+     "network": "solana",
+     "address": "11111111111111111111111111111111",
+     "token_type": "native",
+     "name": "Solana",
+     "symbol": "SOL",
+     "decimals": 9,
+     "coingecko_coin_id": "solana",
+     "balance_raw": "43762013798",
+     "balance": "43.762013798",
+     "price_usd": "57.9761913538",
+     "value_usd": "2537.15488598048",
+     "h24_price_change_percentage": "1.729893231",
+     "total_reserve_in_usd": "15659915000.0"
+    },
+    {
+     "network": "solana",
+     "address": "3RSx6tfWq7beUHjaGng2GYy2bWMgk12wn3uYMGM9oSfG",
+     "token_type": "spl",
+     "name": "Dolphincoin",
+     "symbol": "DP",
+     "decimals": 9,
+     "coingecko_coin_id": null,
+     "balance_raw": "10574980000",
+     "balance": "10.57498",
+     "price_usd": "8.22851554263009",
+     "value_usd": "87.0163872930024",
+     "h24_price_change_percentage": null,
+     "total_reserve_in_usd": "230610.27"
+    },
+    {
+     "network": "solana",
+     "address": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+     "token_type": "spl",
+     "name": "USDT",
+     "symbol": "USDT",
+     "decimals": 6,
+     "coingecko_coin_id": "tether",
+     "balance_raw": "82830000",
+     "balance": "82.83",
+     "price_usd": "0.9986507318",
+     "value_usd": "82.718240114994",
+     "h24_price_change_percentage": "-0.306556356324959",
+     "total_reserve_in_usd": "91537960.0"
+    },
+    {
+     "network": "solana",
+     "address": "hjYRgW2djEzYyeDMPVFFrPnsHpDbgsseFmw24wbrFyM",
+     "token_type": "spl",
+     "name": "Official Mascot of theHolyYear",
+     "symbol": "LUCE",
+     "decimals": 9,
+     "coingecko_coin_id": null,
+     "balance_raw": "1213000000000",
+     "balance": "1213.0",
+     "price_usd": "0.0132647940032211",
+     "value_usd": "16.0901951259072",
+     "h24_price_change_percentage": null,
+     "total_reserve_in_usd": "33.65787"
+    }
+   ]
+  }
+ }
+}

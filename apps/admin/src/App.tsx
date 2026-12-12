@@ -2,6 +2,7 @@ import type { CampaignInput } from '@finscope/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Analysis } from './Analysis';
+import { Wallets } from './Wallets';
 import { ApiError, signOut, signedIn, whoami } from './api';
 import { Editor } from './Editor';
 import { List } from './List';
@@ -9,7 +10,7 @@ import { Login } from './Login';
 import { Logo } from './Logo';
 import { Payout } from './Payout';
 
-type View = { kind: 'list' } | { kind: 'edit'; id: number } | { kind: 'preview'; draft: CampaignInput } | { kind: 'payout'; id: number; title: string } | { kind: 'analysis' };
+type View = { kind: 'list' } | { kind: 'edit'; id: number } | { kind: 'preview'; draft: CampaignInput } | { kind: 'payout'; id: number; title: string } | { kind: 'analysis' } | { kind: 'wallets' };
 
 export function App() {
   const [authed, setAuthed] = useState(signedIn());
@@ -38,21 +39,24 @@ export function App() {
           Finorbit console
         </h1>
         <nav className="row">
-          <button className={view.kind === 'analysis' ? 'ghost' : ''} onClick={toList}>Campaigns</button>
+          <button className={view.kind === 'analysis' || view.kind === 'wallets' ? 'ghost' : ''} onClick={toList}>Campaigns</button>
           <button className={view.kind === 'analysis' ? '' : 'ghost'} onClick={() => setView({ kind: 'analysis' })}>Token analysis</button>
+          <button className={view.kind === 'wallets' ? '' : 'ghost'} onClick={() => setView({ kind: 'wallets' })}>Wallet analysis</button>
           <button className="ghost" onClick={leave}>Sign out</button>
         </nav>
       </header>
       {role.data?.role === 'jury' && (
         <div className="card notice">
           <strong>Jury view (read-only).</strong> Open any campaign with its questions and correct answers, the winners and payouts, analyse
-          any Solana token with CoinGecko data, and preview the campaign Finorbit would draft for it. Saving, publishing, closing and paying are
+          any Solana token or wallet with CoinGecko data, and preview the campaign Finorbit would draft for it. Saving, publishing, closing and paying are
           turned off for this account.
         </div>
       )}
       {role.error instanceof ApiError && role.error.code === 'not_admin' && <p className="error">This account is not on the admin list (ADMIN_EMAILS).</p>}
 
-      {view.kind === 'analysis' ? (
+      {view.kind === 'wallets' ? (
+        <Wallets />
+      ) : view.kind === 'analysis' ? (
         <Analysis readOnly={readOnly} onDraft={(id) => setView({ kind: 'edit', id })} onPreview={(draft) => setView({ kind: 'preview', draft })} />
       ) : view.kind === 'payout' ? (
         <Payout id={view.id} title={view.title} readOnly={readOnly} onBack={toList} />

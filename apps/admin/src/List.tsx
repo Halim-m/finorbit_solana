@@ -14,6 +14,7 @@ export const MESSAGES: Record<string, string> = {
   no_solana_mint: 'This coin has no token on Solana.',
   market_unavailable: 'CoinGecko cannot be reached right now; try again in a moment.',
   invalid_query: 'Enter a CoinGecko coin id (e.g. bonk) or a Solana mint address.',
+  invalid_wallet: 'Enter a Solana wallet address.',
   rate_limited: 'Too many requests; wait a minute.',
 };
 export const describeError = (e: unknown) => (e instanceof ApiError ? (MESSAGES[e.code] ?? e.code) : (e as Error).message);

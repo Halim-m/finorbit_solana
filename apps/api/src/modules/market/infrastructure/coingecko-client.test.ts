@@ -20,6 +20,10 @@ const ROUTES: [RegExp, string][] = [
   [new RegExp(`/tokens/${BEAT}/top_holders`), 'holders-beat'],
   [new RegExp(`/tokens/${BEAT}$`), 'token-beat'],
   [/trending_pools/, 'trending'],
+  [/\/wallets\/[^/]+\/balances/, 'wallet-balances'],
+  [/\/wallets\/[^/]+\/pnl/, 'wallet-pnl'],
+  [/\/solana\/wallets\/[^/]+\/trades/, 'wallet-trades'],
+  [/\/pools\/[^/]+\/trades/, 'pool-trades'],
 ];
 
 const calls: string[] = [];
@@ -135,6 +139,27 @@ describe('buildCampaignDraft', () => {
     const card = assessTokenHealth({ mint: BEAT, coin: null, token: s.token, info: s.info, pools: s.pools, now: s.now });
     expect(card).toMatchObject({ symbol: 'BEAT', gtScore: 71.42857142857143, gtVerified: false, risk: 'high' });
     expect(card.checks.find((c) => c.id === 'age')).toMatchObject({ level: 'risk', title: { en: 'Brand-new market' } });
+  });
+});
+
+describe('wallet data', () => {
+  it('reads a wallet\'s holdings, PnL and trades, and a pool\'s trades', async () => {
+    stubFetch();
+    const cg = client();
+    const wallet = 'HYe4vSaEGqQKnDrxWDrk3o5H2gznv7qtij5G6NNG8WHd';
+    const balances = await cg.walletBalances(wallet);
+    expect(balances).toMatchObject({ totalValueUsd: 2811.63702220879, holdingsCount: 634 });
+    expect(balances!.holdings[0]).toMatchObject({ native: true, symbol: 'SOL', coinId: 'solana', balance: '43.762013798', valueUsd: 2537.15488598048, liquidityUsd: 15659915000 });
+    expect(balances!.holdings.map((h) => h.symbol)).toEqual(['SOL', 'DP', 'USDT', 'LUCE']);
+    const pnl = await cg.walletPnl(wallet);
+    expect(pnl).toMatchObject({ realizedUsd: 31047510.654258966, unrealizedUsd: -13472055.351812389, tokensTraded: 382 });
+    expect(pnl!.tokens[0]).toMatchObject({ symbol: 'USDT', buys: 5172315, sells: 5671973 });
+    const trades = await cg.walletTrades(wallet);
+    expect(trades).toHaveLength(3);
+    expect(trades[0]).toMatchObject({ trader: wallet, dex: 'orca', at: '2026-12-12T17:44:03Z' });
+    expect(calls.some((u) => u.includes(`/onchain/wallets/${wallet}/balances?networks=solana`))).toBe(true);
+    const pool = await cg.poolTrades('C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz');
+    expect(pool[0]).toMatchObject({ kind: 'sell', trader: wallet, poolAddress: 'C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz' });
   });
 });
 

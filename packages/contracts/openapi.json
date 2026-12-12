@@ -9914,6 +9914,558 @@
         }
       }
     },
+    "/admin/market/active-wallets": {
+      "get": {
+        "operationId": "adminActiveWallets",
+        "summary": "Twenty wallets trading Solana's trending pools right now (CoinGecko pool trades), to try the wallet analysis on",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "wallets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "address": {
+                            "type": "string"
+                          },
+                          "lastTradeAt": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "buy",
+                              "sell"
+                            ]
+                          },
+                          "symbol": {
+                            "type": "string"
+                          },
+                          "pool": {
+                            "type": "string"
+                          },
+                          "dex": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "volumeUsd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "address",
+                          "lastTradeAt",
+                          "kind",
+                          "symbol",
+                          "pool",
+                          "dex",
+                          "volumeUsd"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "source": {
+                      "type": "string",
+                      "const": "coingecko"
+                    },
+                    "attributionUrl": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "wallets",
+                    "source",
+                    "attributionUrl",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/wallets/{address}/analysis": {
+      "get": {
+        "operationId": "adminWalletAnalysis",
+        "summary": "A Solana wallet through CoinGecko: holdings and their liquidity, realized and unrealized PnL, recent trades, a profile, and the live holding campaigns it would qualify for",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "totalValueUsd": {
+                      "type": "number"
+                    },
+                    "holdingsCount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "holdings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "mint": {
+                            "type": "string"
+                          },
+                          "native": {
+                            "type": "boolean"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "symbol": {
+                            "type": "string"
+                          },
+                          "coinId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "balance": {
+                            "type": "string"
+                          },
+                          "priceUsd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "valueUsd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "change24hPct": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "liquidityUsd": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "mint",
+                          "native",
+                          "name",
+                          "symbol",
+                          "coinId",
+                          "balance",
+                          "priceUsd",
+                          "valueUsd",
+                          "change24hPct",
+                          "liquidityUsd"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "pnl": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "realizedUsd": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "unrealizedUsd": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "tokensTraded": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "tokens": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "mint": {
+                                    "type": "string"
+                                  },
+                                  "symbol": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "realizedUsd": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "unrealizedUsd": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "buys": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "sells": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "boughtUsd": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  },
+                                  "soldUsd": {
+                                    "type": [
+                                      "number",
+                                      "null"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "mint",
+                                  "symbol",
+                                  "name",
+                                  "realizedUsd",
+                                  "unrealizedUsd",
+                                  "buys",
+                                  "sells",
+                                  "boughtUsd",
+                                  "soldUsd"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "realizedUsd",
+                            "unrealizedUsd",
+                            "tokensTraded",
+                            "tokens"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "activity": {
+                      "type": "object",
+                      "properties": {
+                        "sampled": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "trades24h": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "trades7d": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "lastTradeAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "buys": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "sells": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "volumeUsd": {
+                          "type": "number"
+                        },
+                        "recent": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "txHash": {
+                                "type": "string"
+                              },
+                              "at": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "buy",
+                                  "sell"
+                                ]
+                              },
+                              "from": {
+                                "type": "string"
+                              },
+                              "to": {
+                                "type": "string"
+                              },
+                              "fromAmount": {
+                                "type": "string"
+                              },
+                              "toAmount": {
+                                "type": "string"
+                              },
+                              "volumeUsd": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "dex": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "txHash",
+                              "at",
+                              "kind",
+                              "from",
+                              "to",
+                              "fromAmount",
+                              "toAmount",
+                              "volumeUsd",
+                              "dex"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "sampled",
+                        "trades24h",
+                        "trades7d",
+                        "lastTradeAt",
+                        "buys",
+                        "sells",
+                        "volumeUsd",
+                        "recent"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "segments": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "whale",
+                          "mid_size",
+                          "small",
+                          "bot_like",
+                          "active_trader",
+                          "occasional",
+                          "dormant",
+                          "stable_heavy",
+                          "long_tail",
+                          "concentrated",
+                          "in_profit",
+                          "in_loss"
+                        ]
+                      }
+                    },
+                    "campaigns": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "title": {
+                            "type": "object",
+                            "properties": {
+                              "tr": {
+                                "type": "string"
+                              },
+                              "en": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "tr",
+                              "en"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "valueUsd": {
+                            "type": "string"
+                          },
+                          "tier": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "rewardPerUser": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title",
+                          "valueUsd",
+                          "tier",
+                          "rewardPerUser"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "source": {
+                      "type": "string",
+                      "const": "coingecko"
+                    },
+                    "attributionUrl": {
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "address",
+                    "totalValueUsd",
+                    "holdingsCount",
+                    "holdings",
+                    "pnl",
+                    "activity",
+                    "segments",
+                    "campaigns",
+                    "source",
+                    "attributionUrl",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {}
+                  },
+                  "required": [
+                    "code"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/admin/campaigns/from-coingecko/preview": {
       "post": {
         "operationId": "adminCampaignFromCoinGeckoPreview",
