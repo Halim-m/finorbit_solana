@@ -1,16 +1,13 @@
 # Analytics (Solana edition)
 
-The original Finorbit has an analytics engine (`Halim-m/finscope`: `apps/analytics`, `packages/analytics-core`,
-`services/analytics/admin-ui`) built on EVM data (Etherscan, Alchemy, DefiLlama, exchange keys). This edition rebuilds
-**every feature of it** on **CoinGecko's API and the Solana network only**, plus **DeepSeek** for plain-English rules and
-AI token labels. Everything user- or judge-facing is **English**. Features that need other providers are left out:
-exchange metrics (Binance, OKX…), X/Telegram task requirements, EVM-only metrics (multichain, NFT, CEX-linked), the
-Mongo-era legacy import.
+Finorbit's analytics answers one question for a campaign: **who should be able to join, and for how much?** It builds a
+profile of every person from their Solana wallets, using **CoinGecko's API and the Solana network only**, and lets an
+admin describe an audience as a rule ("bought meme coins for over $1,000 in the last 30 days", "holds JUP worth over
+$500") that a campaign tier can use. DeepSeek is optional: it turns plain-English rules into the rule language and labels
+tokens CoinGecko leaves uncategorised; the numbers themselves never come from an LLM.
 
-Reference code (read it, port it, keep its behaviour where it applies): `~/finscope/packages/analytics-core/src`
-(segments: `rule.ts`, `query-text.ts`, `explain.ts`, `catalog.ts`, `nl.ts`, `close-matches.ts`; `profile/scores.ts`),
-`~/finscope/apps/analytics/src/modules` (segments compiler, campaigns, app-bridge `profile-summary.ts`/`timeline.ts`,
-leaderboards and tasks jobs, admin overview/data), `~/finscope/services/analytics/admin-ui/src` (pages, RuleBuilder).
+The code is the `analytics` module (`apps/api/src/modules/analytics`): `domain/` holds the metric formulas, the rule
+language and the token categories, `application/data/` the nightly jobs, `infrastructure/` the SQL compiler and tables.
 
 ## Population: people
 
@@ -38,7 +35,7 @@ and leaderboards only ever take `app` people.**
 | `ai-tokens` | tokens still without a category (and not spam): DeepSeek picks one of our keys from name, symbol and CoinGecko description; `categorySource` stays `ai` | DeepSeek |
 | `snapshot` | today's close of every wallet (`/onchain/wallets/{w}/balances?networks=solana`) into `analytics_holdings` | CoinGecko |
 | `metrics` | rebuild `analytics_token_days`, `analytics_activity_days` (from trades and transfers) and `analytics_person_metrics` (+ scores) | own tables |
-| `profiles` | the app's "My profile" summaries (port `app-bridge/domain/profile-summary.ts` + `timeline.ts`) through the profile module's service | own tables |
+| `profiles` | the app's "My profile" summaries (summary and timeline), written through the profile module's service | own tables |
 | `leaderboards` | metric boards: top 500 app people by the board's catalog metric, written through the leaderboards module's service | segments engine |
 | `tasks` | the hold-token task check (the tasks module's check, as `POST /admin/tasks/check`) | Solana RPC |
 
@@ -62,7 +59,7 @@ All USD from CoinGecko (trade `volume_in_usd`, transfer values, balance `value_u
 - Identity: `wallet_count`, `top_category`, `top_protocol` (the DEX with most volume), `kind` (app | tracked),
   `source`. No email or name in the catalog (personal data stays in the app users page).
 - Data quality: `usd_coverage_pct` (priced trades / trades).
-- Scores 0..1 (port the formulas of `profile/scores.ts` where they apply): `score_holder` (USD-weighted days held of
+- Scores 0..1: `score_holder` (USD-weighted days held of
   current holdings, from the first buy seen, 7→180 day ramp), `score_trader` (log of 365-day swap volume / portfolio,
   floor $100, 10× = 1), `score_recency` (1 within 30 days → 0 at 365), `score_defi_native` (share of volume in
   `defi` + `lst` tokens), `score_degen` (share of volume in `meme` and long-tail tokens), `score_airdrop_farmer`
@@ -82,16 +79,16 @@ A buy is the trade's `to` token, a sell its `from` token; the trade's USD volume
 
 ## Rule language
 
-Port `rule.ts` (tree, limits: depth 6, 60 conditions, 3650 days), `query-text.ts` (text form, same keywords),
-`explain.ts`, `close-matches.ts` and `catalog.ts` (with the metrics above; drop `exchange`, `chains`, `chain_count`,
-email, name, the EVM scores and the `:chain` param; add `token[...]`). Operators as in the original. The compiler turns
-a rule into SQL over `analytics_person_metrics` (scalars), the daily facts (families and windows, category resolved
+A rule is a tree of conditions (at most 6 levels, 60 conditions, a 3650-day window) over the metrics above, with a text
+form that round-trips with the visual builder, an explainer ("why does this person match, condition by condition") and
+near-miss name suggestions. The compiler turns a rule into SQL over `analytics_person_metrics` (scalars), the daily facts (families and windows, category resolved
 through `analytics_tokens.category` at query time, so re-labelling a token fixes every window) and
 `analytics_holdings` (asOf).
 
-**Plain English** (`POST /admin/analytics/rule/nl`): port `nl.ts` to English, prompt DeepSeek with the catalog (keys,
-types, descriptions, categories, DEXes, the text syntax incl. windows) and today's date, ask for the text form, parse it
-with the real parser, repair near-miss names with close-matches, and return notes for anything left out. 45 s, 2 tries.
+**Plain English** (`POST /admin/analytics/rule/nl`): DeepSeek gets the catalog (keys, types, descriptions, categories,
+DEXes, the text syntax with windows) and today's date and answers in the text form. The answer is parsed by the real
+parser, near-miss names are repaired, and anything left out comes back as a note, so the admin always sees and can edit
+the exact rule that will run.
 
 ## API (contracts: `packages/contracts/src/analytics.ts`, routes in `routes.ts`)
 
@@ -100,7 +97,7 @@ Everything under `/admin/analytics/*` plus `POST /admin/campaigns/{id}/audience/
 preview, overview, jobs list, data browser. **Admin only**: segment save, track, job run, token patch. Jury rate limits
 on nl (10/min) and queries (60/min).
 
-Also mark these existing GET routes `@JuryCanRead` (no personal data in them): `/admin/stats`,
+The jury can also read these routes (no personal data in them): `/admin/stats`,
 `/admin/campaigns/{id}/tracking`, `/admin/leaderboards`, `/admin/campaigns/{id}/tasks`, `/admin/tasks/payouts`.
 Not for the jury: `/admin/users` (emails), `/admin/support` (messages), `/admin/wallet-owners`.
 
@@ -108,14 +105,14 @@ Not for the jury: `/admin/users` (emails), `/admin/support` (messages), `/admin/
 
 - Eligibility `segment`: every tier has a `rule` (stored on `campaign_tiers.rule`, jsonb). Preview with
   `/admin/campaigns/{id}/audience/preview` (id 0 = unsaved tiers). At **publish**, run `sync-owners` and `metrics` for
-  app people if older than an hour, assign app people to the first tier they match (sample/budget as the original),
-  write them into the campaign's eligibility list as accounts (`{userId, tierPosition}`), then freeze as today.
+  app people if older than an hour, assign app people to the first tier they match, and write them into the campaign's
+  eligibility list as accounts (`{userId, tierPosition}`), which is then frozen.
 - `audience`: `eligible` lists the campaign only to accounts that may join it (list, holding or segment), `all` shows
-  it to everyone (today's behaviour). Stored on `campaigns.audience`.
+  it to everyone (ineligible accounts see why). Stored on `campaigns.audience`.
 
 ## Console (apps/admin, English, jury-aware)
 
-New pages, ported from the original panel and adapted: **Overview** (counts, freshness, sync matrix, charts: daily
+Pages: **Overview** (counts, freshness, sync matrix, charts: daily
 trades 120 days, tx types, top DEXes, holdings by category, size bands, coverage), **People** (rule builder, columns
 from the catalog, sort, paging, search, group-by, CSV export, save as segment, "app accounts only" scope), **Person**
 (stat cards, score meters, history area chart, allocation donut, explain-a-rule, wallets with sync state, category,

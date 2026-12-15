@@ -1,0 +1,89 @@
+# Finorbit on your machine: `cp .env.example .env`, put your CoinGecko key in it, then `docker compose up --build`.
+#
+#   web app        http://localhost:3000   (choose "Look around with a demo account")
+#   API            http://localhost:8000
+#   admin console  http://localhost:8000/console/   (password: ADMIN_PASSWORD from .env)
+#
+# On first start the `seed` step creates three live campaigns from CoinGecko data (BONK, JUP, WIF) and finishes the
+# intro quiz for the demo account, so there is something to look at straight away.
+name: finorbit
+
+x-api: &api-image
+  build:
+    context: .
+    dockerfile: apps/api/Dockerfile
+  image: finorbit-api:local
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: finorbit
+      POSTGRES_PASSWORD: finorbit
+      POSTGRES_DB: finorbit
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finorbit -d finorbit"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # database migrations, once, before the API starts
+  migrate:
+    <<: *api-image
+    command: ["node", "dist/migrate.js"]
+    environment:
+      DATABASE_URL: postgres://finorbit:finorbit@db:5432/finorbit
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    <<: *api-image
+    env_file: .env
+    environment:
+      APP_ENV: prototype
+      DATABASE_URL: postgres://finorbit:finorbit@db:5432/finorbit
+      APP_JWT_SECRET: ${APP_JWT_SECRET:-local-only-secret-change-me-0123456789abcdef}
+      DEMO_LOGIN: "true"
+      CORS_ORIGINS: http://localhost:3000
+      APP_URL: http://localhost:3000
+      PUBLIC_API_URL: http://localhost:8000
+      SIWE_DOMAIN: localhost:3000
+      ADMIN_EMAILS: admin@finorbit.local
+      SOLANA_CLUSTER: devnet
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/app/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+        NEXT_PUBLIC_SOLANA_CLUSTER: devnet
+    image: finorbit-web:local
+    ports: ["3000:8080"]
+
+  # sample campaigns from CoinGecko; does nothing when campaigns already exist
+  seed:
+    image: node:24-alpine
+    command: ["node", "/seed/seed-demo.mjs"]
+    volumes:
+      - ./scripts:/seed:ro
+    environment:
+      API_URL: http://api:8000
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      api: { condition: service_healthy }
+    restart: "no"
+
+volumes:
+  pgdata:

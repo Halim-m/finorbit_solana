@@ -1,43 +1,22 @@
-# gizli
+# secrets
 .env
 .env.*
 !.env.example
 *.pem
 *.key
 
-# bağımlılıklar ve derleme çıktıları
+# dependencies and build output
 node_modules/
 dist/
 .turbo/
-.expo/
 .next/
 out/
-web-build/
 *.tsbuildinfo
 coverage/
 
-# Expo native klasörleri (prebuild üretir)
-apps/mobile/ios/
-apps/mobile/android/
-
-# Foundry
-contracts/out/
-contracts/cache/
-contracts/broadcast/*/31337/
-
-# Python
-.venv/
-__pycache__/
-*.pyc
-.pytest_cache/
-.ruff_cache/
-
-# Müşteri verisi taşıyan çıktılar; ayrıntı services/analytics/.gitignore
+# data exports, but the analytics module's `data/` source folders are code
 data/
-# ...ama API modüllerinin `data/` kaynak klasörleri (analitiğin veri yarısı) kod, veri değil
 !apps/api/src/modules/*/*/data/
-*_report.json
-*_dashboard.html
 
 .DS_Store
 .claude/

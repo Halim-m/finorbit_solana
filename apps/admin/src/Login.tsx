@@ -49,7 +49,7 @@ export function Login({ onDone }: { onDone: () => void }) {
           <input type="password" autoFocus autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </label>
         <p><button type="submit" disabled={busy || !password}>Sign in</button></p>
-        <p style={{ color: 'var(--muted)', fontSize: 13, margin: 0 }}>Hackathon judges: the read-only jury password is in the project README.</p>
+        <p style={{ color: 'var(--muted)', fontSize: 13, margin: 0 }}>Hackathon judges: the read-only jury password is in our submission notes.</p>
       </form>
       {error && <p className="error">{error}</p>}
 

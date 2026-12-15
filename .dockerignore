@@ -1,0 +1,12 @@
+# keep secrets and local build output out of image builds
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+**/dist
+**/.next
+**/out
+**/.turbo
+**/*.tsbuildinfo
+.git
+docs
