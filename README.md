@@ -1,4 +1,4 @@
-# Finorbit: learn the tokens you hold, earn USDC on Solana
+# Finorbit: targeted ads that pay the right wallets in USDC on Solana
 
 [![CI](https://github.com/Halim-m/finorbit_solana/actions/workflows/ci.yml/badge.svg)](https://github.com/Halim-m/finorbit_solana/actions/workflows/ci.yml)
 &nbsp;**[Live demo](https://solana.finorbit.app)** · **[Demo video (3 min)](https://youtu.be/M5WNNRZU0t8)** ·
@@ -6,9 +6,17 @@
 [How CoinGecko is used](#how-the-coingecko-api-is-used) · [How Solana is used](#how-solana-is-used) ·
 [Run it locally](#run-it-locally)
 
-Finorbit is a **quiz-to-earn app for Solana tokens or projects, built on CoinGecko data**. A project runs a short campaign about
-its token. People read a brief, answer a few questions, and **the first N who get everything right win USDC on
-Solana**, which they claim with their own wallet or from a Blink.
+**Finorbit is targeted, pay-for-attention advertising for Solana projects, built on CoinGecko data.**
+
+Instead of paying for impressions, influencer posts or airdrops that bots farm, a project chooses **exactly which
+wallets it wants to reach**, for example *"holders of $10+ of BONK"* or *"meme traders in profit who are not bots"*,
+and pays those people **in USDC to learn about it**. They read a short brief built from CoinGecko data and answer a
+few questions; **the first N who get everything right are paid on Solana**, with their own wallet or from a Blink.
+
+- **For projects:** an ad that reaches the right wallets and proves attention. Every paid person answered correctly,
+  and bots and wallet farms are filtered out by their onchain behaviour.
+- **For people:** a simple app that pays you to understand the tokens you hold or are about to buy, with the risks
+  (a token health card) shown before you join.
 
 Built for [Long Tail](https://superteam.fun/earn/hackathon/long-tail), the CoinGecko API × Superteam hackathon
 (Consumer Apps).
@@ -21,26 +29,26 @@ Built for [Long Tail](https://superteam.fun/earn/hackathon/long-tail), the CoinG
 
 ## The problem
 
+- **Crypto marketing is untargeted and unaccountable.** Projects pay for impressions, influencer posts and airdrops.
+  Most of it reaches bots and wallet farms, and nobody can tell who actually understood the project.
 - **People buy long-tail tokens blind.** Thousands of new Solana tokens trade every day. Most buyers never look at who
   holds the supply, how deep the liquidity is, or whether the creator can still mint more.
-- **Projects can't reach real holders.** Airdrops and quest campaigns get farmed by bots and wallet farms, and teams pay
-  for attention that never turns into understanding.
 
 ## What Finorbit does
 
-1. **One click turns CoinGecko data into a campaign.** An admin enters a CoinGecko coin id or any Solana mint. Finorbit
-   writes the brief, the key facts and 5 to 8 quiz questions **computed from CoinGecko data** (no LLM, no hand-written
-   answers).
-2. **Every campaign shows a live market card and a token health card.** Price, volume, liquidity and a 7-day chart
-   sit next to plain-language risk checks: mint authority, honeypot flag, holder concentration, liquidity, pool age and
-   wash-trading signs. Players see the risks *before* they join.
-3. **Real holders earn more.** A tier can require holding a token ("hold $10+ of BONK → 5 USDC"). Finorbit reads the
-   person's balance on Solana mainnet and prices it with CoinGecko.
-4. **A fair race.** Each person gets their own question order and option shuffle, wrong answers cost a time penalty,
-   and the first N correct finishers win. Correct answers never leave the server.
-5. **Rewards in USDC on Solana.** The winner claims with their own wallet, in the app or from any Blink client.
-6. **Audiences from on-chain behaviour.** An analytics engine builds a profile of each wallet from CoinGecko's wallet
-   data. A tier can target "people who bought meme coins for over $1,000 in the last 30 days", written in plain English.
+1. **Target exactly the wallets you want.** A campaign tier is an audience: holders of a token above a USD value (balance
+   read on Solana mainnet, priced by CoinGecko), or a rule over 60+ metrics and behaviour scores that Finorbit builds for
+   every wallet from CoinGecko's wallet data, written in plain English: *"people who bought meme coins for over $1,000 in
+   the last 30 days"*. The preview shows how many people each tier reaches and what it costs.
+2. **One click turns CoinGecko data into the ad.** Enter a CoinGecko coin id or any Solana mint: Finorbit writes the
+   brief, the key facts and 5 to 8 quiz questions **computed from CoinGecko data** (no LLM, no hand-written answers).
+3. **Pay only for proven attention.** The first N who answer everything correctly are paid. Each person gets their own
+   question order and option shuffle, wrong answers cost a time penalty, and correct answers never leave the server.
+4. **Rewards in USDC on Solana.** The winner claims with their own wallet, in the app or from any Blink client.
+5. **Protect the people you reach.** Every campaign shows a live market card and a token health card (mint authority,
+   honeypot flag, holder concentration, liquidity, pool age, wash-trading signs), so players see the risks first.
+6. **Measure it.** Projects follow each campaign live: who joined, how far they got, wrong answers, finishing times,
+   winners and payouts.
 
 ## Try it in 2 minutes
 
