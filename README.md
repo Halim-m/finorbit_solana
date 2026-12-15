@@ -1,7 +1,7 @@
 # Finorbit: targeted ads that pay the right wallets in USDC on Solana
 
 [![CI](https://github.com/Halim-m/finorbit_solana/actions/workflows/ci.yml/badge.svg)](https://github.com/Halim-m/finorbit_solana/actions/workflows/ci.yml)
-&nbsp;**[Live demo](https://solana.finorbit.app)** · **[Demo video (3 min)](https://youtu.be/M5WNNRZU0t8)** ·
+&nbsp;**[Live demo](https://solana.finorbit.app)** · **[Demo video (3 min)](https://youtu.be/sZwc7fAzcGk)** ·
 [Try it in 2 minutes](#try-it-in-2-minutes) ·
 [How CoinGecko is used](#how-the-coingecko-api-is-used) · [How Solana is used](#how-solana-is-used) ·
 [Run it locally](#run-it-locally)
@@ -20,7 +20,7 @@ few questions; **the first N who get everything right are paid on Solana**, with
 Built for [Long Tail](https://superteam.fun/earn/hackathon/long-tail), the CoinGecko API × Superteam hackathon
 (Consumer Apps).
 
-[![Watch the 3-minute demo](https://img.youtube.com/vi/M5WNNRZU0t8/maxresdefault.jpg)](https://youtu.be/M5WNNRZU0t8)
+[![Watch the 3-minute demo](https://img.youtube.com/vi/sZwc7fAzcGk/maxresdefault.jpg)](https://youtu.be/sZwc7fAzcGk)
 
 *▶ The 3-minute demo: a campaign created from CoinGecko, Sign In With Solana, the race, a real USDC claim on devnet, and wallet segmentation.*
 
