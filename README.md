@@ -15,8 +15,7 @@ few questions; **the first N who get everything right are paid on Solana**, with
 
 - **For projects:** an ad that reaches the right wallets and proves attention. Every paid person answered correctly,
   and bots and wallet farms are filtered out by their onchain behaviour.
-- **For people:** a simple app that pays you to understand the tokens you hold or are about to buy, with the risks
-  (a token health card) shown before you join.
+- **For people:** a platform where you earn rewards while discovering new projects and tokens that match your onchain and CEX profiles.
 
 Built for [Long Tail](https://superteam.fun/earn/hackathon/long-tail), the CoinGecko API × Superteam hackathon
 (Consumer Apps).
