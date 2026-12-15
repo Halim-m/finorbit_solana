@@ -204,8 +204,6 @@ step.
 
 ## Screenshots
 
-![A campaign page: the brief, the live CoinGecko market card and who can join](docs/screenshots/campaign.png)
-
 | Campaigns and "Trending on Solana" | Token health card |
 | --- | --- |
 | ![Campaigns](docs/screenshots/campaigns.png) | ![Token health](docs/screenshots/health.png) |
