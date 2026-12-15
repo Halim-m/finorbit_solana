@@ -39,7 +39,7 @@ export class RewardsEvents implements OnModuleInit {
     // Once the payout is funded winners can claim, so nothing changes any more.
     this.events.on('social.requirements_changed', async ({ campaignId, required }) => {
       const status = (await this.distributions.find(campaignId))?.status;
-      if (status === 'funded' || status === 'legacy') return;
+      if (status === 'funded') return;
       await this.entitlements.resetSocial(campaignId, required);
     });
     this.events.on('account.merged', ({ fromUserId, intoUserId }) => this.entitlements.moveAccount(fromUserId, intoUserId));

@@ -6,7 +6,17 @@
  *   API_URL=https://api.finorbit.app DEV_LOGIN_SECRET=... ADMIN_EMAIL=you@example.com \
  *     node --experimental-strip-types apps/api/scripts/smoke.ts [players=20] [winners=5]
  */
-import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { ed25519 } from '@noble/curves/ed25519';
+import bs58 from 'bs58';
+
+/** A throwaway Solana wallet: the base58 public key is the address, signatures go back base58 as the apps send them. */
+function newWallet() {
+  const secret = ed25519.utils.randomPrivateKey();
+  return {
+    address: bs58.encode(ed25519.getPublicKey(secret)),
+    signMessage: (message: string) => bs58.encode(ed25519.sign(new TextEncoder().encode(message), secret)),
+  };
+}
 
 const API = process.env['API_URL'] ?? 'http://localhost:8000';
 const SECRET = process.env['DEV_LOGIN_SECRET'] ?? '';
@@ -75,9 +85,9 @@ if (adminList.status !== 200) process.exit(1);
 const players = await Promise.all(
   Array.from({ length: PLAYERS }, async (_, i) => {
     const token = await login(`smoke-${run}-${i}@example.com`);
-    const account = privateKeyToAccount(generatePrivateKey());
+    const account = newWallet();
     const challenge = must(await call('POST', '/wallets/nonce', token, { address: account.address }), 'nonce');
-    must(await call('POST', '/wallets/verify', token, { nonce: challenge.nonce, signature: await account.signMessage({ message: challenge.message }) }), 'verify');
+    must(await call('POST', '/wallets/verify', token, { nonce: challenge.nonce, signature: account.signMessage(challenge.message) }), 'verify');
     return { token, account };
   }),
 );
@@ -107,7 +117,6 @@ try {
       tiers: [{ name: 'Gold', rewardPerUser: '10', maxWinners: WINNERS }],
       opensAt: new Date(Date.now() - 60_000).toISOString(),
       closesAt: new Date(Date.now() + 3_600_000).toISOString(),
-      tokenAddress: '0x55d398326f99059ff775485246999027b3197955',
     }),
     'create quiz',
   );

@@ -4,6 +4,9 @@ Finorbit is a quiz-to-earn app. A crypto project runs a short campaign about its
 questions, and the first N who get every answer right win a fixed reward. This repository is the **Solana + CoinGecko**
 edition built for the [Long Tail hackathon](https://superteam.fun/earn/hackathon/long-tail) (CoinGecko API × Superteam).
 
+**This is the whole product, not an excerpt:** the API, the web app, the admin console and the analytics engine, with
+every feature in the code. The only chain is Solana and the only market and onchain data source is CoinGecko.
+
 - **CoinGecko data drives the product.** A campaign is created from a CoinGecko coin id or a Solana mint. CoinGecko data
   writes its content and its questions, the answers are computed on the server, and each campaign page shows a live
   market card. Who may join, and for how much, is decided by the CoinGecko price of the tokens a person really holds.
@@ -44,6 +47,28 @@ account** to see the campaigns straight away. The demo account is shared, so it 
 
    The jury account can look at everything and change nothing: saving, publishing, closing and paying are refused by
    the API (`403 read_only`), and personal data (users, emails) is not open to it.
+
+## What is in the code
+
+Every feature of the live product is here (`apps/api/src/modules/*`, one hexagonal module each):
+
+| Feature | Where |
+| --- | --- |
+| Quiz engine and the first-N race: per-person question order and option shuffles, wrong-answer penalty, scoring and winner places in one transaction, live tier counters | `quiz`, `campaigns` |
+| Campaigns: tiers, holding rules, segment audiences, intro (onboarding) quiz, scheduling, close and results | `campaigns`, `quiz` |
+| "Create from CoinGecko", market card, token health card, trending, token and wallet analysis | `market` |
+| Accounts: Sign In With Solana, wallet linking with signatures, demo account, admin password, read-only jury role, account merge and deletion | `identity`, `wallets`, `accounts` |
+| USDC rewards: payout freeze, funding check on chain, claim transaction, Solana Action / Blink | `rewards` |
+| Reward steps before a payout (follow on X, join a Telegram group) and holding tasks after a campaign (hold a token for N days for a bonus, checked over Solana RPC) | `social`, `tasks` |
+| Analytics: nightly wallet sync from CoinGecko, token categories, daily facts, metrics and scores, segment rule language, plain-English rules | `analytics`, `insights` |
+| Exchange connections: a person adds a read-only Binance, OKX, Bybit or Coinbase API key (stored encrypted, keys that can trade or withdraw are refused) so their exchange trading counts toward their profile | `exchanges` |
+| Profile summary, leaderboards, notifications, support requests | `profile`, `leaderboards`, `notifications`, `support` |
+| Web app (landing page and app) and the admin console | `apps/app`, `apps/admin` |
+
+External services: **CoinGecko** (required) and a **Solana RPC** (public endpoints by default). Optional, each feature
+switches off cleanly when its key is unset: DeepSeek (plain-English rules and labels for tokens CoinGecko leaves
+uncategorised), the exchanges' public APIs (only when a person connects their own read-only key), twitterapi.io and an X app (the "follow on X" step), a Telegram bot (the "join Telegram" step), SMTP
+(email sign-in codes), Cloudflare Turnstile (captcha).
 
 ## What was built for the hackathon
 
@@ -169,7 +194,7 @@ cp apps/api/.env.example apps/api/.env
 set -a; . apps/api/.env; set +a
 
 pnpm --filter @finscope/api db:migrate   # applies the migrations
-pnpm --filter @finscope/api start        # http://localhost:8000, admin console at /console/ (needs ADMIN_PASSWORD, CONSOLE_DIR set to the absolute path of apps/admin/dist)
+pnpm --filter @finscope/api start        # http://localhost:8000; admin console at /console/ (needs ADMIN_PASSWORD and ADMIN_EMAILS)
 
 # Web app (another terminal)
 cd apps/app && NEXT_PUBLIC_API_URL=http://localhost:8000 pnpm dev   # http://localhost:3000
@@ -184,13 +209,15 @@ SIWE_DOMAIN=localhost:3000
 APP_URL=http://localhost:3000
 PUBLIC_API_URL=http://localhost:8000
 APP_ENV=prototype
+DEMO_LOGIN=true
+CONSOLE_DIR=/absolute/path/to/apps/admin/dist
 ```
 
 Try it:
 
 1. Open the admin console (`http://localhost:8000/console/`), choose **Create from CoinGecko**, and enter `bonk` or any
    Solana mint. Review the draft, set the dates and tiers, then publish.
-2. In the web app, sign in with email or a Solana wallet and open the campaign. Check the market card, then use
+2. In the web app, sign in with a Solana wallet (or *Look around with a demo account*) and open the campaign. Check the market card, then use
    **Check my holdings**.
 3. **Claims (devnet):**
    - Create a treasury with `solana-keygen new -o treasury.json` and put its contents in `TREASURY_SECRET_KEY`.
@@ -214,4 +241,4 @@ Package names keep the project's original `@finscope/*` scope.
 
 ## License
 
-All rights reserved. Shared for the hackathon's evaluation.
+All rights reserved; see [LICENSE](LICENSE). The code is public for the hackathon's evaluation.

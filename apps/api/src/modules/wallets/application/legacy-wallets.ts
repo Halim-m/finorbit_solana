@@ -24,7 +24,7 @@ export class LegacyWallets {
     @Inject(TRANSACTOR) private readonly transactor: Transactor,
   ) {}
 
-  /** A Solana wallet address (base58, on the curve); the old system's EVM addresses are refused. */
+  /** A Solana wallet address (base58, on the curve); anything else is refused. */
   static isAddress(address: string): boolean {
     return isWalletAddress(address);
   }

@@ -69,8 +69,8 @@ export const isPayable = (e: Pick<Entitlement, 'status' | 'socialStatus'>): bool
 export const issuedClaimExpired = (issued: Pick<IssuedClaim, 'validHeight'>, finalizedHeight: number): boolean =>
   finalizedHeight > issued.validHeight;
 
-/** prepared: winners frozen, waiting for the treasury to hold the money. legacy: a BSC distribution from before. */
-export type DistributionStatus = 'prepared' | 'funded' | 'legacy';
+/** prepared: winners frozen, waiting for the treasury to hold the money. funded: claims are open. */
+export type DistributionStatus = 'prepared' | 'funded';
 
 export interface Distribution {
   campaignId: number;

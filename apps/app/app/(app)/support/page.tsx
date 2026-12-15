@@ -53,8 +53,8 @@ export default function SupportPage() {
           {fix && (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,160px),1fr))", gap: 12 }}>
               <label className="field"><span className="lbl">{t("fToken")}</span><input className="input filled" maxLength={60} value={token} onChange={(e) => setToken(e.target.value)} placeholder="NOVA" /></label>
-              <label className="field"><span className="lbl">{t("fNetwork")}</span><input className="input filled" maxLength={30} value={network} onChange={(e) => setNetwork(e.target.value)} placeholder="BSC" /></label>
-              <label className="field" style={{ gridColumn: "1 / -1" }}><span className="lbl">{t("fTxHash")}</span><input className="input filled" maxLength={66} value={txHash} onChange={(e) => setTxHash(e.target.value)} placeholder="0x…" /></label>
+              <label className="field"><span className="lbl">{t("fNetwork")}</span><input className="input filled" maxLength={30} value={network} onChange={(e) => setNetwork(e.target.value)} placeholder="Solana" /></label>
+              <label className="field" style={{ gridColumn: "1 / -1" }}><span className="lbl">{t("fTxHash")}</span><input className="input filled" maxLength={100} value={txHash} onChange={(e) => setTxHash(e.target.value)} placeholder="5Kd3…" /></label>
             </div>
           )}
           <label className="field"><span className="lbl">{t("fMessage")}</span><textarea className="input filled" maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)} /></label>

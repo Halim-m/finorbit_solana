@@ -5,7 +5,7 @@ import { ApiError, checkFunding, getPayout, getWinners, preparePayout } from './
 import { MESSAGES } from './List';
 
 const STATUS: Record<PayoutView['status'], string> = {
-  none: 'not prepared', prepared: 'prepared, waiting for funds', funded: 'funded, claims open', legacy: 'old BSC distribution (closed)',
+  none: 'not prepared', prepared: 'prepared, waiting for funds', funded: 'funded, claims open',
 };
 const solscan = (kind: 'account' | 'tx', id: string, cluster: string) =>
   `https://solscan.io/${kind}/${id}${cluster === 'mainnet-beta' ? '' : `?cluster=${cluster}`}`;

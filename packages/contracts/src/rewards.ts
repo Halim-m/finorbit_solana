@@ -88,7 +88,7 @@ export const WinnersResponse = z.object({ winners: z.array(WinnerRow) });
  * associated token account), then runs the funding check, which reads the balance on chain.
  */
 export const PayoutView = z.object({
-  status: z.enum(['none', 'prepared', 'funded', 'legacy']), // legacy: a BSC distribution from before Solana, closed
+  status: z.enum(['none', 'prepared', 'funded']),
   cluster: Cluster,
   mint: z.string(),
   treasury: z.string().nullable(), // null while TREASURY_SECRET_KEY is unset

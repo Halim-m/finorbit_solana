@@ -11,7 +11,7 @@ export const entitlements = core.table(
     tierId: bigint({ mode: 'number' }).notNull(),
     slotNo: integer().notNull(),
     amountUnits: numeric({ precision: 78, scale: 0 }).notNull(),
-    address: text().notNull(), // base58 Solana address, case-sensitive (older rows: lowercase EVM)
+    address: text().notNull(), // base58 Solana address, case-sensitive
     status: text().notNull().default('won'), // won | void
     socialStatus: text().notNull().default('not_required'), // not_required | pending | verified | failed | unavailable
     // frozen by the admin's prepare: this entitlement is part of the payout (and the funding total)
@@ -40,7 +40,7 @@ export const distributions = core.table('distributions', {
   campaignId: bigint({ mode: 'number' }).primaryKey(),
   totalUnits: numeric({ precision: 78, scale: 0 }).notNull(),
   deadline: timestamp({ withTimezone: true }).notNull(),
-  status: text().notNull().default('prepared'), // prepared | funded | legacy (a BSC distribution from before Solana)
+  status: text().notNull().default('prepared'), // prepared | funded
   mint: text().notNull(),
   treasury: text().notNull(),
   fundedAt: timestamp({ withTimezone: true }),

@@ -9,7 +9,7 @@ export const SupportBody = z.object({
   kind: SupportKind,
   token: z.string().trim().max(60).optional(),
   network: z.string().trim().max(30).optional(),
-  txHash: z.string().trim().regex(/^0x[0-9a-fA-F]{64}$/).optional(),
+  txHash: z.string().trim().regex(/^[1-9A-HJ-NP-Za-km-z]{64,90}$/).optional(), // a Solana transaction signature (base58)
   message: z.string().trim().min(10).max(2000),
 });
 export type SupportBody = z.infer<typeof SupportBody>;
