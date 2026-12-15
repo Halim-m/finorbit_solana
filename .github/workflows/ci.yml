@@ -27,7 +27,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          # a force push (or the first push) has no usable base: then everything counts as changed
+          if changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" 2>/dev/null); then :; else changed=$(git ls-files); fi
           has() { printf '%s\n' "$changed" | grep -qE "$1" && echo true || echo false; }
           echo "ts=$(has '^(apps|packages)/|^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json|\.npmrc|\.nvmrc)$|^\.github/workflows/ci\.yml$')" >> "$GITHUB_OUTPUT"
 
