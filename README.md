@@ -6,7 +6,7 @@
 [How CoinGecko is used](#how-the-coingecko-api-is-used) · [How Solana is used](#how-solana-is-used) ·
 [Run it locally](#run-it-locally)
 
-Finorbit is a **quiz-to-earn app for Solana tokens, built on CoinGecko data**. A project runs a short campaign about
+Finorbit is a **quiz-to-earn app for Solana tokens or projects, built on CoinGecko data**. A project runs a short campaign about
 its token. People read a brief, answer a few questions, and **the first N who get everything right win USDC on
 Solana**, which they claim with their own wallet or from a Blink.
 
