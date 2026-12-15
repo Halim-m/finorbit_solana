@@ -289,4 +289,4 @@ Each switches off cleanly when its key is not set, so the core app needs only Co
 
 ## License
 
-All rights reserved; see [LICENSE](LICENSE). The code is public for the hackathon's evaluation.
+[MIT](LICENSE).
