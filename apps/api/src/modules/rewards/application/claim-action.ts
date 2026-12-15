@@ -34,19 +34,19 @@ export class ClaimAction {
     return {
       type: 'action',
       icon,
-      title: `Finorbit · ${campaign.title.tr || campaign.title.en}`,
-      description: 'Bu kampanyada kazandıysan ödülünü (USDC) kendi cüzdanınla al; ağ ücretini cüzdanın öder. '
-        + 'Won this campaign? Claim your USDC reward with your own wallet; your wallet pays the network fee.',
-      label: 'Ödülü al · Claim',
+      title: `Finorbit · ${campaign.title.en || campaign.title.tr}`,
+      description: 'Won this campaign? Claim your USDC reward with your own wallet; your wallet pays the network fee.',
+      label: 'Claim USDC',
       ...(open
-        ? { links: { actions: [{ type: 'transaction' as const, label: 'Ödülü al · Claim', href: `/actions/claim/${campaignId}` }] } }
-        : { disabled: true, error: { message: d?.status === 'funded' ? 'Ödül alma süresi doldu · The claim period has ended' : 'Ödemeler henüz açılmadı · Claims are not open yet' } }),
+        // absolute: a relative href resolves against the origin, which misses an API served under a path (/api)
+        ? { links: { actions: [{ type: 'transaction' as const, label: 'Claim USDC', href: this.url(campaignId) }] } }
+        : { disabled: true, error: { message: d?.status === 'funded' ? 'The claim period has ended' : 'Claims are not open yet' } }),
     };
   }
 
   async transaction(campaignId: number, account: string): Promise<ActionPostResponse> {
     const tx = await this.claims.requestForWallet(campaignId, account);
     if (tx.status === 'claimed' || !tx.transaction) throw new DomainError('conflict', 'already_claimed');
-    return { type: 'transaction', transaction: tx.transaction, message: `Finorbit ödülün: ${tx.amount} USDC · Your Finorbit reward: ${tx.amount} USDC` };
+    return { type: 'transaction', transaction: tx.transaction, message: `Your Finorbit reward: ${tx.amount} USDC` };
   }
 }

@@ -10,16 +10,16 @@ import { ClaimAction } from '../application/claim-action.js';
 
 /** What a Blink shows for a refusal: Actions clients read `{ message }`. */
 const MESSAGES: Record<string, string> = {
-  no_reward: 'Bu cüzdana ait bir ödül yok · This wallet has no reward in this campaign',
-  not_claimable_yet: 'Ödemeler henüz açılmadı · Claims are not open yet',
-  already_claimed: 'Bu ödül zaten alındı · This reward was already claimed',
-  claim_deadline_passed: 'Ödül alma süresi doldu · The claim period has ended',
-  invalid_account: 'Geçersiz cüzdan adresi · Not a valid wallet address',
-  payout_wallet_not_solana: 'Ödeme cüzdanı bir Solana cüzdanı değil · The payout wallet is not a Solana wallet',
-  account_inactive: 'Bu hesap ödeme alamaz · This account cannot be paid',
-  campaign_not_found: 'Kampanya bulunamadı · Campaign not found',
-  claims_unavailable: 'Ödül alma şu an kapalı · Claims are unavailable right now',
-  chain_unavailable: 'Solana şu an yanıt vermiyor, biraz sonra dene · Solana is not answering, try again shortly',
+  no_reward: 'This wallet has no reward in this campaign',
+  not_claimable_yet: 'Claims are not open yet',
+  already_claimed: 'This reward was already claimed',
+  claim_deadline_passed: 'The claim period has ended',
+  invalid_account: 'Not a valid wallet address',
+  payout_wallet_not_solana: 'The payout wallet is not a Solana wallet',
+  account_inactive: 'This account cannot be paid',
+  campaign_not_found: 'Campaign not found',
+  claims_unavailable: 'Claims are unavailable right now',
+  chain_unavailable: 'Solana is not answering, try again shortly',
 };
 const STATUS: Record<string, number> = { not_found: 404, conflict: 409, invalid: 422, forbidden: 403, unavailable: 503, rate_limited: 429 };
 

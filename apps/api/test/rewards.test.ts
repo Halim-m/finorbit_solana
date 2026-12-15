@@ -445,7 +445,7 @@ describe('Solana Action (Blink)', () => {
     await fund(id);
     const open = (await app.inject({ method: 'GET', url: `/actions/claim/${id}`, headers: origin })).json();
     expect(open.disabled).toBeUndefined();
-    expect(open.links.actions).toEqual([{ type: 'transaction', label: expect.any(String), href: `/actions/claim/${id}` }]);
+    expect(open.links.actions).toEqual([{ type: 'transaction', label: expect.any(String), href: `https://api.finorbit.app/actions/claim/${id}` }]);
 
     const preflight = await app.inject({ method: 'OPTIONS', url: `/actions/claim/${id}`, headers: { ...origin, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type' } });
     expect(preflight.headers['access-control-allow-origin']).toBe('*');
