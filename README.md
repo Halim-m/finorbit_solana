@@ -1,7 +1,8 @@
 # Finorbit: learn the tokens you hold, earn USDC on Solana
 
 [![CI](https://github.com/Halim-m/finorbit_solana/actions/workflows/ci.yml/badge.svg)](https://github.com/Halim-m/finorbit_solana/actions/workflows/ci.yml)
-&nbsp;**[Live demo](https://solana.finorbit.app)** · [Try it in 2 minutes](#try-it-in-2-minutes) ·
+&nbsp;**[Live demo](https://solana.finorbit.app)** · **[Demo video (3 min)](https://youtu.be/M5WNNRZU0t8)** ·
+[Try it in 2 minutes](#try-it-in-2-minutes) ·
 [How CoinGecko is used](#how-the-coingecko-api-is-used) · [How Solana is used](#how-solana-is-used) ·
 [Run it locally](#run-it-locally)
 
@@ -12,7 +13,9 @@ Solana**, which they claim with their own wallet or from a Blink.
 Built for [Long Tail](https://superteam.fun/earn/hackathon/long-tail), the CoinGecko API × Superteam hackathon
 (Consumer Apps).
 
-![A campaign page: the brief, the live CoinGecko market card and who can join](docs/screenshots/campaign.png)
+[![Watch the 3-minute demo](https://img.youtube.com/vi/M5WNNRZU0t8/maxresdefault.jpg)](https://youtu.be/M5WNNRZU0t8)
+
+*▶ The 3-minute demo: a campaign created from CoinGecko, Sign In With Solana, the race, a real USDC claim on devnet, and wallet segmentation.*
 
 > Data provided by [CoinGecko](https://www.coingecko.com/?utm_source=finorbit&utm_medium=referral).
 
@@ -200,6 +203,8 @@ step.
 | Admin console | Turkish, campaigns only | English; **Token analysis**, **Wallet analysis**, analytics pages and a **read-only jury account** |
 
 ## Screenshots
+
+![A campaign page: the brief, the live CoinGecko market card and who can join](docs/screenshots/campaign.png)
 
 | Campaigns and "Trending on Solana" | Token health card |
 | --- | --- |
